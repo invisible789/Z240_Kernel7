@@ -1,0 +1,81 @@
+# HP Z240: OpenWrt with Linux 7.3 (x86/64, EFI + ext4) - experimental
+
+Image for the HP Z240 router: **OpenWrt main at a pinned commit** plus **Linux 7.3.7** as the x86 testing kernel. Output is
+`*-generic-ext4-combined-efi.img.gz` (squashfs images are switched off).
+
+**Linux 7.3 is not supported by OpenWrt.** Nothing here is an official build, and a green CI run does not show that the image
+boots. Test it from a spare drive and keep the working install and a config backup.
+
+## Source
+| Part | Pin |
+|---|---|
+| OpenWrt | `openwrt/openwrt` main `899e928421cf1f6c729db32fc10816720cc98f16` (2026-11-29) |
+| 7.3 support | `patches/openwrt-899e928-linux-7.3.7.patch` |
+| Kernel | 7.3.7, source hash in `target/linux/generic/kernel-7.3` (added by the patch, verified on download) |
+
+The patch is the tree difference between that OpenWrt commit and
+[`JuliusBairaktaris/openwrt-ppe-nss`](https://github.com/JuliusBairaktaris/openwrt-ppe-nss), branch
+`kernel-7.3-generic-next` at `7ba7e13f602f3b73fdd60cb4e4622dfc7f4a4526` (Linux 7.3.6), moved to 7.3.7:
+- removed, because 7.3.7 already contains them: `backport-7.3/786-01-*phy_detach_internal*` and `pending-7.3/793-01` to `793-04`
+- replaced with the refreshed versions from `OpenWRT-fanboy/OpenW1700k`, branch `kernel73` (`0dfbeb5f`): `pending-7.3/452`,
+  `736-03`, `736-04`
+- kernel version and source hash updated
+
+It is stored here because the source branch is a personal fork that gets force-pushed. It covers more than x86 (the whole
+difference, including a few 6.18 changes); only the x86 / 7.3 parts matter for this image. OpenWrt main moves on and is not
+followed automatically: a newer base or kernel needs a new patch.
+
+## Kernel modules
+Official OpenWrt feeds have **no kmods for this kernel**. `apk add kmod-...` will not work on the flashed router. Add the
+module to `z240.diffconfig` and rebuild. Do not bulk-upgrade packages (`apk upgrade`) on this image.
+
+## Packages
+Requested (dependencies are pulled in by `make defconfig`; the full resolved list is published as `selected-packages.txt`):
+
+`luci block-mount e2fsprogs kmod-fs-ext4 nvme-cli kmod-nvme libnvme vsftpd luci-app-aria2 chrony-nts ethtool luci-app-adblock
+unbound-anchor unbound-checkconf luci-app-unbound unbound-control luci-app-ksmbd luci-app-temp-status qosmate luci-app-qosmate
+odhcpd jq coreutils-sleep`
+
+DHCP/DNS is **Unbound + odhcpd (full)**: `dnsmasq` (all variants) and `odhcpd-ipv6only` are deselected. `/etc/config/dhcp`
+used to be owned by the dnsmasq package; keep your own copy across flashes with `/etc/sysupgrade.conf` and check with
+`sysupgrade -l`.
+
+`kmod-igb` (Intel i350-T4) and `CONFIG_GRUB_EFI_IMAGES` are pinned explicitly. `chrony-nts` replaces plain `chrony`.
+
+Not in any OpenWrt feed, so the workflow clones them into `package/` and logs the commits in `sources.txt`:
+- `qosmate` and `luci-app-qosmate` from `hudra0`, by default the newest `vX.Y.Z` release tag of each
+- `luci-app-temp-status` from `gSpotx2f/luci-app-temp-status` (latest HEAD)
+
+Feeds are not pinned: each run takes their current heads and records them in `sources.txt`.
+
+## Run it
+Actions -> "Build HP Z240 (OpenWrt + Linux 7.3, x86/64)" -> Run workflow.
+
+Inputs:
+- **dry_run** (default on): sources, 7.3 patch, feeds, extra packages, `make defconfig`, pre-checks, host tools, download of
+  **all** sources with hash verification, kernel patch application (`target/linux/prepare`), then kernel source checks. No
+  compile. Untick it for the full build (image uploaded as an artifact).
+- **openwrt_ref** (default: the pinned commit): change only together with a patch that applies to it.
+- **qosmate_ref / luci_qosmate_ref** (default `latest-release`): `latest-release`, `main`, a tag, a branch or a commit. Keep
+  them matched.
+
+Logs of every run (even failed ones) are pushed to branch `ci-logs-dry` / `ci-logs-build`: `sources.txt`,
+`selected-packages.txt`, `resolved.diffconfig`, `resolved.config`, `pre-check.log`, `download.log`, `kernel-prepare.log`,
+`src-check.log`, and for full builds `post-check.log` and `build-tail.log`.
+
+## CPU frequency reporting
+`CONFIG_CPUFREQ_ARCH_CUR_FREQ=y` is set for x86/64 (OpenWrt's generic config turns it off). Without it, `scaling_cur_freq`
+with `intel_pstate` returns the policy minimum (800000) whatever the real clock is.
+
+## What check.sh verifies
+- **pre:** the patched tree selects 7.3.7 for x86, the testing kernel is on in `.config`, every requested package is `=y`, plain
+  `chrony` and `vsftpd-tls` are not, the key dependencies (including QoSmate's kernel modules) were pulled in, the EFI ext4
+  image is enabled, `kmod-igb` is selected.
+- **src:** the prepared source is 7.3.7 and has the expected Intel P-state, NVMe, ext4 and igb options.
+- **post:** image exists, is a valid gzip and > 8 MB (+ SHA256), the manifest lists every package and kernel 7.3.7, the rootfs
+  has the binaries, the qosmate and temp-status files, and the NIC, QoS, flow offload, SMB, NVMe and ext4 drivers.
+
+## What no check can tell you
+Whether it boots and behaves on the Z240 (NIC, flow offload, QoS, stability over time, CPU frequency scaling).
+`/etc/config/qosmate`, `/etc/z240-net-tune.sh` and your other custom files need to be in `/etc/sysupgrade.conf` to survive a
+flash. The rootfs partition keeps OpenWrt's default size.

@@ -1,0 +1,317 @@
+name: Build HP Z240 (OpenWrt + Linux 7.3, x86/64)
+
+# EXPERIMENTAL HP Z240 router image: OpenWrt main at a pinned commit + Linux 7.3.7 (testing kernel), x86/64 generic,
+# EFI + ext4. The 7.3 support is not in OpenWrt; it is applied from patches/ (see README.md). Packages:
+#   luci block-mount e2fsprogs kmod-fs-ext4 nvme-cli kmod-nvme libnvme vsftpd luci-app-aria2 chrony-nts ethtool
+#   luci-app-adblock unbound-anchor unbound-checkconf luci-app-unbound unbound-control luci-app-ksmbd
+#   luci-app-temp-status (gSpotx2f, latest HEAD), qosmate and luci-app-qosmate (hudra0, latest release tag by default).
+# DHCP/DNS is Unbound + odhcpd (full); dnsmasq is NOT installed.
+# Run from the Actions tab. No secrets are used.
+#
+# dry_run = true : fetch sources, apply the 7.3 patch, fetch feeds, add the extra packages, make defconfig, run pre-checks,
+#                  build the host tools, download ALL package/toolchain/kernel sources (hash-checked) and run the kernel
+#                  "prepare" step so every kernel patch is really applied. No compile of the toolchain or kernel. Do this first.
+# dry_run = false: full build, then post-build checks, then uploads the image.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Stop after config, pre-checks, source download and kernel patch validation (no full build)"
+        default: true
+        type: boolean
+      openwrt_ref:
+        description: "OpenWrt commit to build; patches/ is made for the default, other commits may not apply"
+        default: 899e928421cf1f6c729db32fc10816720cc98f16
+        type: string
+      qosmate_ref:
+        description: "qosmate (backend): latest-release = newest vX.Y.Z tag, or main, a tag, a branch or a commit"
+        default: latest-release
+        type: string
+      luci_qosmate_ref:
+        description: "luci-app-qosmate (frontend): latest-release = newest vX.Y.Z tag, or main, a tag, a branch or a commit"
+        default: latest-release
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: write   # only used to publish run logs to the ci-logs-dry / ci-logs-build branch
+    steps:
+      - name: Checkout this repo (diffconfig, scripts)
+        uses: actions/checkout@v4
+        with:
+          path: bundle
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib \
+            g++-multilib gettext git libncurses-dev libssl-dev python3-setuptools rsync \
+            swig unzip zlib1g-dev file wget
+
+      - name: Fetch OpenWrt
+        env:
+          REF: ${{ inputs.openwrt_ref }}
+        run: |
+          git config --global user.email ci@example.com
+          git config --global user.name ci
+          git clone https://github.com/openwrt/openwrt openwrt
+          cd openwrt
+          git checkout -q "$REF"
+          {
+            echo "run ${{ github.run_id }} dry_run=${{ inputs.dry_run }} openwrt_ref=$REF qosmate_ref=${{ inputs.qosmate_ref }} luci_qosmate_ref=${{ inputs.luci_qosmate_ref }}"
+            git log -1 --format='openwrt: %H %ad %s' --date=short
+          } | tee -a ../sources.txt
+
+      - name: Apply Linux 7.3 support (patches/)
+        working-directory: openwrt
+        run: |
+          p=$(ls ../bundle/patches/openwrt-*.patch)
+          [ "$(echo "$p" | wc -l)" = 1 ] || { echo "expected exactly one patch in patches/, found: $p"; exit 1; }
+          git apply --index --whitespace=nowarn "$p"
+          git commit -q -m "Linux 7.3 testing kernel for x86 (vendored patch)"
+          {
+            echo "patch: $(basename "$p") sha256 $(sha256sum "$p" | cut -d' ' -f1)"
+            cat target/linux/generic/kernel-7.3
+          } | tee -a ../sources.txt
+
+      - name: Feeds
+        working-directory: openwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          for d in feeds/*/; do
+            n=$(basename "$d")
+            if [ -d "$d/.git" ]; then
+              echo "feed $n: $(git -C "$d" log -1 --format='%H %ad' --date=short)" | tee -a ../sources.txt
+            fi
+          done
+
+      - name: Extra packages not in any feed (qosmate, luci-app-qosmate, luci-app-temp-status)
+        working-directory: openwrt
+        env:
+          QOSMATE_REF: ${{ inputs.qosmate_ref }}
+          LUCI_QOSMATE_REF: ${{ inputs.luci_qosmate_ref }}
+        run: |
+          resolve_ref() {   # $1 = repo url, $2 = requested ref
+            if [ "$2" = "latest-release" ]; then
+              local t
+              t=$(git ls-remote --tags --refs "$1" | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+              [ -n "$t" ] || { echo "no vX.Y.Z release tag found in $1" >&2; return 1; }
+              echo "$t"
+            else
+              echo "$2"
+            fi
+          }
+          add_pkg() {   # $1 = package dir name, $2 = repo url, $3 = requested ref (empty = default branch HEAD)
+            local name="$1" url="$2" want="$3" ref=""
+            rm -rf "package/$name"
+            if [ -n "$want" ]; then
+              ref=$(resolve_ref "$url" "$want") || exit 1
+              if ! git clone -q --depth 1 --branch "$ref" "$url" "package/$name" 2>/dev/null; then
+                # not a branch or tag: treat it as a commit
+                git clone -q "$url" "package/$name"
+                git -C "package/$name" checkout -q "$ref"
+              fi
+            else
+              git clone -q --depth 1 "$url" "package/$name"
+            fi
+            echo "$name: $(git -C "package/$name" log -1 --format='%H %ad %s' --date=short) ($url, requested ${want:-HEAD}, using ${ref:-HEAD})" | tee -a ../sources.txt
+            rm -rf "package/$name/.git"
+          }
+          add_pkg qosmate https://github.com/hudra0/qosmate "$QOSMATE_REF"
+          add_pkg luci-app-qosmate https://github.com/hudra0/luci-app-qosmate "$LUCI_QOSMATE_REF"
+          add_pkg luci-app-temp-status https://github.com/gSpotx2f/luci-app-temp-status ""
+
+          # QoSmate shows its own version and update channel from strings that its updater stamps into the files at
+          # install time: backend /etc/init.d/qosmate (VERSION=, UPD_CHANNEL=), frontend settings.js (const UI_VERSION,
+          # const UI_UPD_CHANNEL). The git sources carry placeholders (VERSION="dev", UI_VERSION='1.2.0'), so a package
+          # built from source would show the wrong version. Stamp them the same way the updater does (same sed, same
+          # verification), using the updater's channel rules: release tag -> release/X.Y.Z; main -> snapshot/<sha>;
+          # other branch -> branch=<name>/<sha>; commit -> commit=<sha>/<sha>.
+          stamp_qosmate() {   # $1 = component (backend|frontend), $2 = package dir, $3 = file, $4 = resolved ref, $5 = commit sha
+            local comp="$1" dir="$2" file="package/$2/$3" ref="$4" sha="$5" ver ch prefix vrepl crepl
+            case "$ref" in
+              v[0-9]*.[0-9]*.[0-9]*) ver="${ref#v}"; ch=release ;;
+              main|master)           ver="$sha";      ch=snapshot ;;
+              *)  if [ "${#ref}" = 40 ]; then ver="$sha"; ch="commit=$sha"; else ver="$sha"; ch="branch=$ref"; fi ;;
+            esac
+            if [ "$comp" = backend ]; then
+              prefix=""; vrepl="VERSION=\"$ver\""; crepl="UPD_CHANNEL=\"$ch\""
+            else
+              prefix="const UI_"; vrepl="VERSION = '$ver';"; crepl="UPD_CHANNEL = '$ch';"
+            fi
+            [ -f "$file" ] || { echo "stamp: $file not found" >&2; return 1; }
+            sed -i "
+              /^\s*${prefix}VERSION\s*=/{s/.*/${prefix}${vrepl}/;}
+              /^\s*${prefix}UPD_CHANNEL\s*=/{s/.*/${prefix}${crepl}/;}" "$file" &&
+              grep -q "^${prefix}${vrepl}" "$file" && grep -q "^${prefix}${crepl}" "$file" ||
+                { echo "stamp: failed to set version in $file" >&2; return 1; }
+            echo "stamped $comp ($file): ${prefix}${vrepl}  ${prefix}${crepl}" | tee -a ../sources.txt
+            echo "$comp|$ver|$ch" >> ../qosmate-stamp.txt
+          }
+          rm -f ../qosmate-stamp.txt
+          q_ref=$(grep -o 'using [^)]*' <<<"$(grep '^qosmate:' ../sources.txt | tail -n 1)" | cut -d' ' -f2)
+          l_ref=$(grep -o 'using [^)]*' <<<"$(grep '^luci-app-qosmate:' ../sources.txt | tail -n 1)" | cut -d' ' -f2)
+          q_sha=$(grep '^qosmate:' ../sources.txt | tail -n 1 | cut -d' ' -f2)
+          l_sha=$(grep '^luci-app-qosmate:' ../sources.txt | tail -n 1 | cut -d' ' -f2)
+          stamp_qosmate backend  qosmate           etc/init.d/qosmate                           "$q_ref" "$q_sha"
+          stamp_qosmate frontend luci-app-qosmate  htdocs/luci-static/resources/view/settings.js "$l_ref" "$l_sha"
+
+      - name: Kernel config - make scaling_cur_freq report the real frequency (CPUFREQ_ARCH_CUR_FREQ)
+        working-directory: openwrt
+        run: |
+          # OpenWrt's generic config sets this symbol to n. With intel_pstate (no .get callback) that makes
+          # /sys/.../scaling_cur_freq return policy->min (800000) regardless of the real clock.
+          sed -i '/CONFIG_CPUFREQ_ARCH_CUR_FREQ/d' target/linux/generic/config-7.3 target/linux/x86/config-7.3 target/linux/x86/64/config-7.3
+          echo 'CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' >> target/linux/x86/64/config-7.3
+          grep -n 'CPUFREQ_ARCH_CUR_FREQ' target/linux/generic/config-7.3 target/linux/x86/config-7.3 target/linux/x86/64/config-7.3 | tee -a ../sources.txt
+
+      - name: Config
+        working-directory: openwrt
+        run: |
+          cp ../bundle/z240.diffconfig .config
+          make defconfig
+          ./scripts/diffconfig.sh > ../resolved.diffconfig
+          grep '^CONFIG_PACKAGE_.*=y' .config | sort > ../selected-packages.txt
+          echo "selected packages: $(wc -l < ../selected-packages.txt)"
+
+      - name: Pre-build checks
+        working-directory: openwrt
+        shell: bash   # adds -o pipefail, so a failing check fails the job (plain "run" would hide check.sh's exit code behind tee)
+        run: bash ../bundle/check.sh pre "$PWD" | tee ../pre-check.log
+
+      - name: Host tools (dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          set -o pipefail
+          make tools/install -j"$(nproc)" 2>&1 | tee ../tools-install.log | tail -n 5
+
+      - name: Download all sources and verify hashes (dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          set -o pipefail
+          make download -j8 2>&1 | tee ../download.log | tail -n 15
+          if grep -E 'No more mirrors to try|Cannot download|Failed to download' ../download.log; then
+            echo "SOURCE DOWNLOAD FAILURES - do not build"; exit 1
+          fi
+          echo "--- mirror retries (informational; a retry that later succeeded is fine):"
+          grep -E 'Hash mismatch|Download failed' ../download.log | sort | uniq -c | head -n 20 || true
+          echo "All sources downloaded and verified."
+
+      - name: Validate kernel patches apply (dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          set -o pipefail
+          make target/linux/download target/linux/prepare V=s 2>&1 | tee ../kernel-prepare.log | tail -n 30
+          if grep -E 'Hunk #[0-9]+ FAILED|Reversed \(or previously applied\)|can.t find file to patch|Patch failed|saving rejects' ../kernel-prepare.log; then
+            echo "PATCH FAILURES - do not build"; exit 1
+          fi
+          echo "--- patches applied with fuzz/offset (informational):"
+          grep -hE 'with fuzz|FUZZ' ../kernel-prepare.log | sort | uniq -c | sort -rn | head -n 30 || true
+          echo "Kernel patch validation passed."
+
+      - name: Kernel source checks (prepared tree, dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: openwrt
+        shell: bash
+        run: bash ../bundle/check.sh src "$PWD" | tee ../src-check.log
+
+      - name: Download sources
+        if: ${{ !inputs.dry_run }}
+        working-directory: openwrt
+        run: make download -j8
+
+      - name: Build
+        if: ${{ !inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" 2>&1 | tee ../build.log || make -j1 V=s 2>&1 | tee -a ../build.log
+
+      - name: Post-build checks
+        if: ${{ !inputs.dry_run }}
+        working-directory: openwrt
+        shell: bash
+        run: bash ../bundle/check.sh post "$PWD" | tee ../post-check.log
+
+      - name: Collect output
+        if: ${{ !inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          mkdir -p ../out
+          cp bin/targets/x86/64/*generic-ext4-combined-efi.img.gz ../out/
+          cp bin/targets/x86/64/SHA256SUMS.z240 ../out/
+          cp bin/targets/x86/64/*.manifest ../out/
+          cp .config ../out/build.config
+          kcfg=$(ls build_dir/target-*/linux-x86_64/linux-7.*/.config 2>/dev/null | head -1)
+          if [ -n "$kcfg" ]; then cp "$kcfg" ../out/kernel.config; fi
+          cp ../pre-check.log ../post-check.log ../sources.txt ../selected-packages.txt ../resolved.diffconfig ../qosmate-stamp.txt ../out/
+
+      - name: Upload image
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: z240-openwrt-linux73-x86-64
+          path: out/
+
+      - name: Upload dry-run report
+        if: ${{ always() && inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-report
+          path: |
+            sources.txt
+            pre-check.log
+            tools-install.log
+            download.log
+            kernel-prepare.log
+            src-check.log
+            selected-packages.txt
+            resolved.diffconfig
+            openwrt/.config
+          if-no-files-found: ignore
+
+      - name: Publish logs to branch ci-logs-dry / ci-logs-build
+        if: ${{ always() }}
+        run: |
+          rm -rf /tmp/ci-logs && mkdir -p /tmp/ci-logs
+          for f in sources.txt selected-packages.txt resolved.diffconfig qosmate-stamp.txt; do
+            if [ -f "$f" ]; then cp "$f" "/tmp/ci-logs/$f"; fi
+          done
+          for f in pre-check.log tools-install.log download.log kernel-prepare.log src-check.log post-check.log; do
+            if [ -f "$f" ]; then tail -n 2000 "$f" > "/tmp/ci-logs/$f"; fi
+          done
+          if [ -f openwrt/.config ]; then cp openwrt/.config /tmp/ci-logs/resolved.config; fi
+          kcfg=$(ls openwrt/build_dir/target-*/linux-x86_64/linux-7.*/.config 2>/dev/null | head -1)
+          if [ -n "$kcfg" ]; then cp "$kcfg" /tmp/ci-logs/kernel.config; fi
+          if [ -f build.log ]; then
+            tail -n 1500 build.log > /tmp/ci-logs/build-tail.log
+            grep -nE 'error:|Error [0-9]+|\*\*\*|undefined reference|No rule to make target' build.log | tail -n 120 > /tmp/ci-logs/build-errors.log || true
+            echo "build.log lines: $(wc -l < build.log)" >> /tmp/ci-logs/RUN.txt
+          fi
+          if [ -d openwrt/logs ]; then
+            (cd openwrt && find logs -type f -name '*.txt' | head -n 60 | while read -r f; do
+              mkdir -p "/tmp/ci-logs/$(dirname "$f")"; tail -n 300 "$f" > "/tmp/ci-logs/$f"; done)
+          fi
+          echo "run ${{ github.run_id }} openwrt_ref=${{ inputs.openwrt_ref }} dry_run=${{ inputs.dry_run }} qosmate_ref=${{ inputs.qosmate_ref }} luci_qosmate_ref=${{ inputs.luci_qosmate_ref }} job_status=${{ job.status }}" >> /tmp/ci-logs/RUN.txt
+          cd /tmp/ci-logs
+          BR=ci-logs-$([ "${{ inputs.dry_run }}" = "true" ] && echo dry || echo build)
+          git init -q -b "$BR"
+          git config user.email ci@example.com
+          git config user.name ci
+          git add -A
+          git commit -q -m "logs for run ${{ github.run_id }}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$BR:$BR"
