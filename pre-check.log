@@ -1,0 +1,92 @@
+[pre] source tree
+  ok    x86 testing kernel is 7.3
+  ok    generic kernel-7.3 pins 7.3.7
+  ok    kernel-7.3 has a source hash for 7.3.7
+  ok    patch directory x86/patches-7.3 exists
+  ok    x86/64 default packages include kmod-igb (i350-T4)
+  ok    x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y
+  ok    no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config
+  ok    KernelPackage fs-ext4 is defined
+  ok    KernelPackage nvme is defined
+[pre] feeds installed
+  ok    feed package luci
+  ok    feed package chrony (provides the chrony-nts variant)
+  ok    feed package vsftpd
+  ok    feed package nvme-cli
+  ok    feed package libnvme
+  ok    feed package unbound
+  ok    feed package luci-app-ksmbd
+  ok    feed package luci-app-aria2
+  ok    feed package luci-app-adblock
+  ok    feed package luci-app-unbound
+[pre] extra packages (not in any feed)
+  ok    package/qosmate is present
+  ok    package/luci-app-temp-status is present
+[pre] .config selects what we expect
+  ok    target x86/64 generic selected
+  ok    testing kernel selected (CONFIG_TESTING_KERNEL=y)
+  ok    build is for Linux 7.3 (CONFIG_LINUX_7_3=y)
+  ok    ext4 rootfs enabled
+  ok    GRUB EFI images enabled (EFI ext4 combined image)
+  ok    requested package luci selected
+  ok    requested package block-mount selected
+  ok    requested package e2fsprogs selected
+  ok    requested package kmod-fs-ext4 selected
+  ok    requested package nvme-cli selected
+  ok    requested package kmod-nvme selected
+  ok    requested package libnvme selected
+  ok    requested package vsftpd selected
+  ok    requested package luci-app-aria2 selected
+  ok    requested package chrony-nts selected
+  ok    requested package ethtool selected
+  ok    requested package luci-app-adblock selected
+  ok    requested package unbound-anchor selected
+  ok    requested package unbound-checkconf selected
+  ok    requested package luci-app-unbound selected
+  ok    requested package unbound-control selected
+  ok    requested package luci-app-ksmbd selected
+  ok    requested package luci-app-temp-status selected
+  ok    requested package qosmate selected
+  ok    requested package luci-app-qosmate selected
+  ok    requested package odhcpd selected
+  ok    requested package jq selected
+  ok    requested package coreutils-sleep selected
+  ok    NIC driver kmod-igb selected (i350-T4)
+  ok    plain chrony is NOT selected (chrony-nts replaces it)
+  ok    dnsmasq is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    dnsmasq-full is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    dnsmasq-dhcpv6 is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    odhcpd-ipv6only is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    vsftpd-tls is NOT selected (conflicts with vsftpd)
+[pre] dependencies pulled in by the requested packages
+  ok    dependency aria2 selected
+  ok    dependency adblock selected
+  ok    dependency unbound-daemon selected
+  ok    dependency ksmbd-server selected
+  ok    dependency kmod-fs-ksmbd selected
+  ok    dependency tc-full selected
+  ok    dependency ip-full selected
+  ok    dependency kmod-sched-cake selected
+  ok    dependency kmod-ifb selected
+  ok    dependency kmod-veth selected
+  ok    dependency libgnutls selected
+  ok    dependency ca-bundle selected
+  ok    dependency ucode selected
+  ok    dependency ucode-mod-ubus selected
+  ok    dependency ucode-mod-uci selected
+  ok    dependency ucode-mod-fs selected
+  ok    dependency kmod-sched selected
+  ok    dependency kmod-netem selected
+  ok    dependency kmod-sched-ctinfo selected
+  ok    dependency kmod-sched-red selected
+  ok    dependency luci-lib-jsonc selected
+  ok    dependency lua selected
+  ok    dependency firewall4 selected
+  ok    dependency kmod-nft-offload selected
+  ok    dependency ppp selected
+  ok    dependency ppp-mod-pppoe selected
+  ok    dependency kmod-pppoe selected
+  ok    dependency odhcp6c selected
+  info  selected packages in .config: 274
+
+ALL CHECKS PASSED (pre)
