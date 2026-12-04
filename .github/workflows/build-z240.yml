@@ -1,4 +1,4 @@
-name: Build HP Z240 (OpenWrt + Linux 7.3, x86/64)
+name: Build HP Z240 (OpenWrt + Linux 7.4-rc, x86/64) EXPERIMENT
 
 # EXPERIMENTAL HP Z240 router image: OpenWrt main at a pinned commit + Linux 7.3.7 (testing kernel), x86/64 generic,
 # EFI + ext4. The 7.3 support is not in OpenWrt; it is applied from patches/ (see README.md). Packages:
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
-      contents: write   # only used to publish run logs to the ci-logs-dry / ci-logs-build branch
+      contents: write   # only used to publish run logs to the ci-logs-74rc-dry / ci-logs-74rc-build branch
     steps:
       - name: Checkout this repo (diffconfig, scripts)
         uses: actions/checkout@v4
@@ -72,17 +72,33 @@ jobs:
             git log -1 --format='openwrt: %H %ad %s' --date=short
           } | tee -a ../sources.txt
 
-      - name: Apply Linux 7.3 support (patches/)
+      - name: Apply Linux 7.3 + 7.4-rc support (patches/, in name order)
         working-directory: openwrt
         run: |
-          p=$(ls ../bundle/patches/openwrt-*.patch)
-          [ "$(echo "$p" | wc -l)" = 1 ] || { echo "expected exactly one patch in patches/, found: $p"; exit 1; }
-          git apply --index --whitespace=nowarn "$p"
-          git commit -q -m "Linux 7.3 testing kernel for x86 (vendored patch)"
-          {
-            echo "patch: $(basename "$p") sha256 $(sha256sum "$p" | cut -d' ' -f1)"
-            cat target/linux/generic/kernel-7.3
-          } | tee -a ../sources.txt
+          for p in $(ls ../bundle/patches/openwrt-*.patch | LC_ALL=C sort); do
+            git apply --index --whitespace=nowarn "$p"
+            git commit -q -m "vendored: $(basename "$p")"
+            echo "patch: $(basename "$p") sha256 $(sha256sum "$p" | cut -d' ' -f1)" | tee -a ../sources.txt
+          done
+          cat target/linux/generic/kernel-7.4 | tee -a ../sources.txt
+          grep -n PATCHVER target/linux/x86/Makefile | tee -a ../sources.txt
+
+      - name: Kernel 7.4-rc source tarball and hash
+        # OpenWrt fetches -rc kernels from git.kernel.org/torvalds/t (cgit snapshot). The hash cannot be known before the
+        # first download, so it is computed here, written to kernel-7.4 and logged. The file stays in dl/ for make download.
+        working-directory: openwrt
+        run: |
+          rc=$(sed -n 's/^LINUX_VERSION-7.4 = //p' target/linux/generic/kernel-7.4)
+          v="7.4$rc"; f="linux-$v.tar.gz"; mkdir -p dl
+          src="https://git.kernel.org/torvalds/t/$f"
+          curl -fsSL --retry 3 -o "dl/$f" "$src" || { src="https://github.com/gregkh/linux/archive/refs/tags/v$v.tar.gz"; curl -fsSL --retry 3 -o "dl/$f" "$src"; }
+          top=$(tar -tzf "dl/$f" | head -1 | cut -d/ -f1)
+          [ "$top" = "linux-$v" ] || { echo "unexpected top directory $top in $f"; exit 1; }
+          tar -xzOf "dl/$f" "linux-$v/Makefile" | sed -n '2,5p'
+          h=$(sha256sum "dl/$f" | cut -d' ' -f1)
+          sed -i "s/^LINUX_KERNEL_HASH-$v = .*/LINUX_KERNEL_HASH-$v = $h/" target/linux/generic/kernel-7.4
+          grep -q "^LINUX_KERNEL_HASH-$v = $h$" target/linux/generic/kernel-7.4
+          echo "kernel source: $f from $src sha256 $h" | tee -a ../sources.txt
 
       - name: Feeds
         working-directory: openwrt
@@ -172,9 +188,9 @@ jobs:
         run: |
           # OpenWrt's generic config sets this symbol to n. With intel_pstate (no .get callback) that makes
           # /sys/.../scaling_cur_freq return policy->min (800000) regardless of the real clock.
-          sed -i '/CONFIG_CPUFREQ_ARCH_CUR_FREQ/d' target/linux/generic/config-7.3 target/linux/x86/config-7.3 target/linux/x86/64/config-7.3
-          echo 'CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' >> target/linux/x86/64/config-7.3
-          grep -n 'CPUFREQ_ARCH_CUR_FREQ' target/linux/generic/config-7.3 target/linux/x86/config-7.3 target/linux/x86/64/config-7.3 | tee -a ../sources.txt
+          sed -i '/CONFIG_CPUFREQ_ARCH_CUR_FREQ/d' target/linux/generic/config-7.4 target/linux/x86/config-7.4 target/linux/x86/64/config-7.4
+          echo 'CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' >> target/linux/x86/64/config-7.4
+          grep -n 'CPUFREQ_ARCH_CUR_FREQ' target/linux/generic/config-7.4 target/linux/x86/config-7.4 target/linux/x86/64/config-7.4 | tee -a ../sources.txt
 
       - name: Config
         working-directory: openwrt
@@ -234,6 +250,24 @@ jobs:
         working-directory: openwrt
         run: make download -j8
 
+      - name: Kernel config - answer new 7.4 symbols with upstream defaults
+        # config-7.4 is a copy of config-7.3. Symbols new in 7.4 would stop the kernel build (FAIL_ON_UNCONFIGURED), so the
+        # toolchain is built first (Kconfig needs the target compiler) and every new symbol gets its upstream default.
+        if: ${{ !inputs.dry_run }}
+        working-directory: openwrt
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" tools/install toolchain/install 2>&1 | tail -n 20
+          make target/linux/prepare V=s > ../kernel-prepare.log 2>&1
+          cp target/linux/x86/config-7.4 ../x86-config-7.4.before
+          set +o pipefail
+          yes '' | make kernel_oldconfig CONFIG_TARGET=target > ../kernel-oldconfig.log 2>&1; rc=${PIPESTATUS[1]}
+          grep -E '\(NEW\)' ../kernel-oldconfig.log > ../kernel-newsyms.txt || true
+          tail -n 5 ../kernel-newsyms.txt
+          [ "$rc" = 0 ] || { tail -n 40 ../kernel-oldconfig.log; exit 1; }
+          diff -u ../x86-config-7.4.before target/linux/x86/config-7.4 > ../kernel-config-7.4.diff || true
+          echo "new 7.4 symbols answered: $(grep -c . ../kernel-newsyms.txt)" | tee -a ../sources.txt
+
       - name: Build
         if: ${{ !inputs.dry_run }}
         working-directory: openwrt
@@ -264,7 +298,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         uses: actions/upload-artifact@v4
         with:
-          name: z240-openwrt-linux73-x86-64
+          name: z240-openwrt-linux74rc-x86-64
           path: out/
 
       - name: Upload dry-run report
@@ -284,14 +318,14 @@ jobs:
             openwrt/.config
           if-no-files-found: ignore
 
-      - name: Publish logs to branch ci-logs-dry / ci-logs-build
+      - name: Publish logs to branch ci-logs-74rc-dry / ci-logs-74rc-build
         if: ${{ always() }}
         run: |
           rm -rf /tmp/ci-logs && mkdir -p /tmp/ci-logs
-          for f in sources.txt selected-packages.txt resolved.diffconfig qosmate-stamp.txt; do
+          for f in sources.txt selected-packages.txt resolved.diffconfig qosmate-stamp.txt kernel-newsyms.txt kernel-config-7.4.diff; do
             if [ -f "$f" ]; then cp "$f" "/tmp/ci-logs/$f"; fi
           done
-          for f in pre-check.log tools-install.log download.log kernel-prepare.log src-check.log post-check.log; do
+          for f in pre-check.log tools-install.log download.log kernel-prepare.log kernel-oldconfig.log src-check.log post-check.log; do
             if [ -f "$f" ]; then tail -n 2000 "$f" > "/tmp/ci-logs/$f"; fi
           done
           if [ -f openwrt/.config ]; then cp openwrt/.config /tmp/ci-logs/resolved.config; fi
@@ -308,7 +342,7 @@ jobs:
           fi
           echo "run ${{ github.run_id }} openwrt_ref=${{ inputs.openwrt_ref }} dry_run=${{ inputs.dry_run }} qosmate_ref=${{ inputs.qosmate_ref }} luci_qosmate_ref=${{ inputs.luci_qosmate_ref }} job_status=${{ job.status }}" >> /tmp/ci-logs/RUN.txt
           cd /tmp/ci-logs
-          BR=ci-logs-$([ "${{ inputs.dry_run }}" = "true" ] && echo dry || echo build)
+          BR=ci-logs-74rc-$([ "${{ inputs.dry_run }}" = "true" ] && echo dry || echo build)
           git init -q -b "$BR"
           git config user.email ci@example.com
           git config user.name ci

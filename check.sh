@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Automated checks for the HP Z240 (x86/64) OpenWrt + Linux 7.3 build.
+# Automated checks for the HP Z240 (x86/64) OpenWrt + Linux 7.x build (branch 7.4_Rc_Releases: 7.4-rc).
 #   check.sh pre  <openwrt-dir>   after "make defconfig": source tree, extra packages, .config, dependencies
 #   check.sh src  <openwrt-dir>   after "make target/linux/prepare": prepared kernel source and kernel .config
 #   check.sh post <openwrt-dir>   after the full build: image, manifest, rootfs
@@ -9,8 +9,11 @@ STAGE="${1:?usage: check.sh pre|src|post <openwrt-dir>}"
 DIR="${2:?usage: check.sh pre|src|post <openwrt-dir>}"
 cd "$DIR" || { echo "no such dir: $DIR"; exit 2; }
 
-KSERIES=7.3
-KVER=7.3.7   # must match target/linux/generic/kernel-7.3 from patches/
+KSERIES=7.4
+KVER=7.4-rc5     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
+KREL=7.4.0-rc5   # kernel release (uname -r, /lib/modules/<KREL>)
+KMAN=${KVER/-rc/_rc}   # version of the kernel package in the manifest (apk wants _rcN)
+case $KVER in *-rc*) KSUFFIX=-${KVER#*-} ;; *) KSUFFIX=.${KVER##*.} ;; esac
 
 fail=0
 ok()   { echo "  ok    $*"; }
@@ -21,7 +24,7 @@ chk()  { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$
 has_glob() { compgen -G "$1" >/dev/null; }
 # $1 = rootfs dir, $2 = module name: shipped as a .ko in the image, or built into the kernel (modules.builtin).
 has_driver() {
-  [ -f "$1/lib/modules/$KVER/$2.ko" ] && return 0
+  [ -f "$1/lib/modules/$KREL/$2.ko" ] && return 0
   grep -qs "/$2\.ko$" build_dir/target-*/linux-x86_64/linux-$KVER/modules.builtin
 }
 
@@ -43,7 +46,7 @@ kernel_src_checks() {
   ksrc=$(ls -d build_dir/target-*/linux-x86_64/linux-$KSERIES* 2>/dev/null | head -1)
   if [ -z "$ksrc" ]; then bad "prepared kernel source not found (run target/linux/prepare first)"; return; fi
   echo "[src] prepared kernel source ($ksrc)"
-  chk "kernel source is $KVER" bash -c '[ "$(sed -n "s/^VERSION = //p;s/^PATCHLEVEL = //p;s/^SUBLEVEL = //p" "$1/Makefile" | head -3 | paste -sd.)" = "$2" ]' _ "$ksrc" "$KVER"
+  chk "kernel source is $KREL" bash -c '[ "$(sed -n "s/^VERSION = //p;s/^PATCHLEVEL = //p;s/^SUBLEVEL = //p" "$1/Makefile" | head -3 | paste -sd.)$(sed -n "s/^EXTRAVERSION = *//p" "$1/Makefile" | head -1)" = "$2" ]' _ "$ksrc" "$KREL"
   chk "OpenWrt flow offload target source is in the prepared tree" test -f "$ksrc/net/netfilter/xt_FLOWOFFLOAD.c"
   kcfg="$ksrc/.config"
   if [ ! -f "$kcfg" ]; then
@@ -64,12 +67,12 @@ case "$STAGE" in
 pre)
   echo "[pre] source tree"
   chk "x86 testing kernel is $KSERIES" grep -q "^KERNEL_TESTING_PATCHVER:=$KSERIES\$" target/linux/x86/Makefile
-  chk "generic kernel-$KSERIES pins $KVER" grep -qx "LINUX_VERSION-$KSERIES = .${KVER##*.}" target/linux/generic/kernel-$KSERIES
+  chk "generic kernel-$KSERIES pins $KVER" grep -qx "LINUX_VERSION-$KSERIES = $KSUFFIX" target/linux/generic/kernel-$KSERIES
   chk "kernel-$KSERIES has a source hash for $KVER" grep -qE "^LINUX_KERNEL_HASH-$KVER = [0-9a-f]{64}$" target/linux/generic/kernel-$KSERIES
   chk "patch directory x86/patches-$KSERIES exists" test -d target/linux/x86/patches-$KSERIES
   chk "x86/64 default packages include kmod-igb (i350-T4)" grep -q 'kmod-igb' target/linux/x86/image/64.mk
-  chk "x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' target/linux/x86/64/config-7.3
-  chk "no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config" bash -c '! grep -q "CPUFREQ_ARCH_CUR_FREQ is not set" target/linux/generic/config-7.3 target/linux/x86/config-7.3 target/linux/x86/64/config-7.3'
+  chk "x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' target/linux/x86/64/config-$KSERIES
+  chk "no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config" bash -c '! grep -q "CPUFREQ_ARCH_CUR_FREQ is not set" target/linux/generic/config-$1 target/linux/x86/config-$1 target/linux/x86/64/config-$1' _ "$KSERIES"
   chk "KernelPackage fs-ext4 is defined" grep -q '^define KernelPackage/fs-ext4' package/kernel/linux/modules/fs.mk
   chk "KernelPackage nvme is defined" grep -q '^define KernelPackage/nvme' package/kernel/linux/modules/block.mk
   if [ -d feeds ]; then
@@ -141,7 +144,7 @@ post)
     chk "manifest has no plain chrony" bash -c '! grep -q "^chrony - " "'"$man"'"'
     chk "manifest has no dnsmasq of any variant" bash -c '! grep -qE "^dnsmasq(-[a-z0-9]+)? - " "'"$man"'"'
     chk "manifest has no odhcpd-ipv6only (full odhcpd instead)" bash -c '! grep -q "^odhcpd-ipv6only - " "'"$man"'"'
-    chk "kernel in manifest is $KVER" grep -q "^kernel - ${KVER//./\\.}[~-]" "$man"
+    chk "kernel in manifest is $KMAN" grep -q "^kernel - ${KMAN//./\\.}[~-]" "$man"
     info "kernel: $(grep '^kernel - ' "$man" | head -1)"
   else
     bad "no manifest file found"
@@ -188,7 +191,7 @@ post)
     chk "luci-app-qosmate LuCI files installed" has_glob "$root/www/luci-static/resources/view/qosmate*"
     chk "temp-status rpcd script installed" test -f "$root/usr/share/rpcd/ucode/luci.temp-status"
     chk "ext4 kernel support present (module or built in)" bash -c 'compgen -G "'"$root"'/lib/modules/*/ext4.ko" >/dev/null || grep -q "^kmod-fs-ext4 - " "'"$man"'"'
-    chk "rootfs has modules for $KVER only" bash -c '[ "$(ls "$1/lib/modules/")" = "$2" ]' _ "$root" "$KVER"
+    chk "rootfs has modules for $KREL only" bash -c '[ "$(ls "$1/lib/modules/")" = "$2" ]' _ "$root" "$KREL"
     for m in igb sch_cake sch_hfsc ifb veth act_ctinfo pppoe nft_flow_offload ksmbd nvme ext4; do
       chk "driver $m present (module or built in)" has_driver "$root" "$m"
     done

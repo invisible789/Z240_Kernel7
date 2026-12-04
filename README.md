@@ -1,3 +1,32 @@
+# Branch 7.4_Rc_Releases: Linux 7.4-rc5 experiment
+
+**Release candidate kernel. Not for the production router.** Test only from a spare drive; the 7.3.7 build on `main` is
+the one to run. Logs go to `ci-logs-74rc-dry` / `ci-logs-74rc-build`, the image artifact is `z240-openwrt-linux74rc-x86-64`.
+
+`patches/` holds two patches, applied in name order on OpenWrt `899e928421cf`:
+1. `openwrt-899e928-linux-7.3.7.patch`: the 7.3.7 support from `main`
+2. `openwrt-899e928-zz-linux-7.4-rc5.patch`: `*-7.4` copies of the 7.3 patch dirs and configs, `KERNEL_TESTING_PATCHVER:=7.4`,
+   `kernel-7.4` (`LINUX_VERSION-7.4 = -rc5`)
+
+Changes against the 7.3 patch set, all checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
+- **dropped, already in 7.4-rc5 (12):** backport `735` `786-02` `791` `802-01..03` `894-01..03` `946` `967-35b`, pending `796`
+- **dropped, do not apply and not used on x86:** Motorcomm YT922x DSA series, MaxLinear MxL862xx DSA `760-10..15` /
+  `795-08`, jffs2 `140` `141`, SPI-NOR `485`, MediaTek `738-01`, mhi `935`, Realtek `742` `743` `800-06` `721-01/02`,
+  phylink `736` + whole `737` PCS series, PSE `895-07` `895-12` `895-15` `896-*` `897-*`, LED netdev trigger `835-*`,
+  phy `802-04`, `967-35a`
+- **dropped, not needed:** `203-kallsyms_uncompressed` (kallsyms stays compressed: slightly larger kernel),
+  `hack/201-gen_init_cpio_portability` (macOS build hosts only)
+- **refreshed:** `151` and `710` (bridge), hack `710` (CAKE sync_time debugfs), hack `721` (packet mangling), hack `904`
+  (dma-buf as a module; 7.4 adds `dma-buf-io.o`)
+
+CI specifics:
+- The -rc tarball (git.kernel.org snapshot, GitHub tag archive as fallback) is downloaded in CI, its sha256 written into
+  `kernel-7.4` and logged in `sources.txt`.
+- Full build only: the toolchain is built first, then `make kernel_oldconfig` answers every symbol new in 7.4 with its upstream
+  default. The list is published as `kernel-newsyms.txt`.
+
+---
+
 # HP Z240: OpenWrt with Linux 7.3 (x86/64, EFI + ext4) - experimental
 
 Image for the HP Z240 router: **OpenWrt main at a pinned commit** plus **Linux 7.3.7** as the x86 testing kernel. Output is
