@@ -250,23 +250,35 @@ jobs:
         working-directory: openwrt
         run: make download -j8
 
-      - name: Kernel config - answer new 7.4 symbols with upstream defaults
-        # config-7.4 is a copy of config-7.3. Symbols new in 7.4 would stop the kernel build (FAIL_ON_UNCONFIGURED), so the
-        # toolchain is built first (Kconfig needs the target compiler) and every new symbol gets its upstream default.
+      - name: Kernel config - answer new 7.4 symbols with upstream defaults, then compile the kernel
+        # config-7.4 is a copy of config-7.3, so symbols new in 7.4 have no value. The toolchain is built first (Kconfig
+        # needs the target compiler). Then:
+        # 1. kernel_oldconfig for the x86/64 subtarget gives every new symbol its upstream default (written to x86/64/config-7.4)
+        # 2. the kernel is compiled once with defaults also accepted for symbols that only appear because a selected kmod
+        #    enables their parent (OpenWrt's FAIL_ON_UNCONFIGURED abort is removed for this experimental branch)
+        # Every answered symbol is listed in kernel-newsyms.txt.
         if: ${{ !inputs.dry_run }}
         working-directory: openwrt
         run: |
           set -o pipefail
           make -j"$(nproc)" tools/install toolchain/install 2>&1 | tail -n 20
           make target/linux/prepare V=s > ../kernel-prepare.log 2>&1
-          cp target/linux/x86/config-7.4 ../x86-config-7.4.before
-          set +o pipefail
-          yes '' | make kernel_oldconfig CONFIG_TARGET=target > ../kernel-oldconfig.log 2>&1; rc=${PIPESTATUS[1]}
-          grep -E '\(NEW\)' ../kernel-oldconfig.log > ../kernel-newsyms.txt || true
-          tail -n 5 ../kernel-newsyms.txt
+          set +o pipefail +e
+          yes '' | make kernel_oldconfig CONFIG_TARGET=subtarget > ../kernel-oldconfig.log 2>&1; rc=${PIPESTATUS[1]}
+          set -e
           [ "$rc" = 0 ] || { tail -n 40 ../kernel-oldconfig.log; exit 1; }
-          diff -u ../x86-config-7.4.before target/linux/x86/config-7.4 > ../kernel-config-7.4.diff || true
-          echo "new 7.4 symbols answered: $(grep -c . ../kernel-newsyms.txt)" | tee -a ../sources.txt
+          git diff target/linux/x86/64/config-7.4 > ../kernel-config-7.4.diff || true
+          { echo "# kernel_oldconfig (x86/64 subtarget)"; grep -E '\(NEW\)' ../kernel-oldconfig.log || true; } > ../kernel-newsyms.txt
+          sed -i '/export FAIL_ON_UNCONFIGURED=1/d' include/kernel-build.mk
+          if grep -q FAIL_ON_UNCONFIGURED include/kernel-build.mk; then echo "FAIL_ON_UNCONFIGURED still set"; exit 1; fi
+          set +e
+          yes '' | make -j"$(nproc)" target/linux/compile V=s > ../kernel-compile.log 2>&1; rc=${PIPESTATUS[1]}
+          set -e
+          { echo "# kernel compile (symbols revealed by selected kmods)"; grep -E '\(NEW\)' ../kernel-compile.log || true; } >> ../kernel-newsyms.txt
+          tail -n 300 ../kernel-compile.log > ../kernel-compile-tail.log
+          grep -nE ' error:|Error [0-9]|undefined reference|ERROR:' ../kernel-compile.log | head -n 100 > ../kernel-compile-errors.log || true
+          echo "new 7.4 symbols answered: $(grep -c '(NEW)' ../kernel-newsyms.txt || true)" | tee -a ../sources.txt
+          [ "$rc" = 0 ] || { cat ../kernel-compile-errors.log; tail -n 60 ../kernel-compile.log; exit 1; }
 
       - name: Build
         if: ${{ !inputs.dry_run }}
@@ -325,7 +337,7 @@ jobs:
           for f in sources.txt selected-packages.txt resolved.diffconfig qosmate-stamp.txt kernel-newsyms.txt kernel-config-7.4.diff; do
             if [ -f "$f" ]; then cp "$f" "/tmp/ci-logs/$f"; fi
           done
-          for f in pre-check.log tools-install.log download.log kernel-prepare.log kernel-oldconfig.log src-check.log post-check.log; do
+          for f in pre-check.log tools-install.log download.log kernel-prepare.log kernel-oldconfig.log kernel-compile-tail.log kernel-compile-errors.log src-check.log post-check.log; do
             if [ -f "$f" ]; then tail -n 2000 "$f" > "/tmp/ci-logs/$f"; fi
           done
           if [ -f openwrt/.config ]; then cp openwrt/.config /tmp/ci-logs/resolved.config; fi

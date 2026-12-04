@@ -22,8 +22,10 @@ Changes against the 7.3 patch set, all checked by applying the full stack to `v7
 CI specifics:
 - The -rc tarball (git.kernel.org snapshot, GitHub tag archive as fallback) is downloaded in CI, its sha256 written into
   `kernel-7.4` and logged in `sources.txt`.
-- Full build only: the toolchain is built first, then `make kernel_oldconfig` answers every symbol new in 7.4 with its upstream
-  default. The list is published as `kernel-newsyms.txt`.
+- Full build only: the toolchain is built first, then `make kernel_oldconfig CONFIG_TARGET=subtarget` answers every symbol new
+  in 7.4 with its upstream default (into `x86/64/config-7.4`), and the kernel is compiled once with defaults also accepted for
+  symbols that only appear under kmod-enabled options (OpenWrt's `FAIL_ON_UNCONFIGURED` abort removed on this branch). The
+  list is published as `kernel-newsyms.txt`, kernel compile errors as `kernel-compile-errors.log`.
 
 ---
 
