@@ -1,3 +1,51 @@
+diff --git a/package/kernel/linux/modules/block.mk b/package/kernel/linux/modules/block.mk
+index 77b5571f424fe9e58fc9ccebc0321bff4f545812..4f10f862fd338682e9c2349e2fc6225a42adcf94 100644
+--- a/package/kernel/linux/modules/block.mk
++++ b/package/kernel/linux/modules/block.mk
+@@ -215,7 +215,7 @@ $(eval $(call KernelPackage,dax))
+ define KernelPackage/dm
+   SUBMENU:=$(BLOCK_MENU)
+   TITLE:=Device Mapper
+-  DEPENDS:=+kmod-crypto-manager +kmod-dax +KERNEL_KEYS:kmod-keys-encrypted +LINUX_7_3:kmod-crypto-md5
++  DEPENDS:=+kmod-crypto-manager +kmod-dax +KERNEL_KEYS:kmod-keys-encrypted +(LINUX_7_3||LINUX_7_4):kmod-crypto-md5
+   # All the "=n" are unnecessary, they're only there
+   # to stop the config from asking the question.
+   # MIRROR is M because I've needed it for pvmove.
+diff --git a/package/kernel/linux/modules/netdevices.mk b/package/kernel/linux/modules/netdevices.mk
+index 8f28aa0b8ea4d4936547efe2215602f723756e08..c9dd3f3e0913f548c3e31aca461922e23497af57 100644
+--- a/package/kernel/linux/modules/netdevices.mk
++++ b/package/kernel/linux/modules/netdevices.mk
+@@ -598,7 +598,7 @@ define KernelPackage/phy-realtek
+    TITLE:=Realtek Ethernet PHY driver
+    KCONFIG:=CONFIG_REALTEK_PHY \
+     CONFIG_REALTEK_PHY_HWMON=y
+-   DEPENDS:=+kmod-libphy +kmod-hwmon-core +LINUX_7_3:kmod-phy-package
++   DEPENDS:=+kmod-libphy +kmod-hwmon-core +(LINUX_7_3||LINUX_7_4):kmod-phy-package
+    FILES:=$(LINUX_DIR)/drivers/net/phy/realtek/realtek.ko
+    AUTOLOAD:=$(call AutoLoad,18,realtek,1)
+ endef
+@@ -1599,7 +1599,7 @@ $(eval $(call KernelPackage,iavf))
+ define KernelPackage/b44
+   TITLE:=Broadcom 44xx driver
+   KCONFIG:=CONFIG_B44
+-  DEPENDS:=@PCI_SUPPORT @!TARGET_bcm47xx_mips74k +!TARGET_bcm47xx:kmod-ssb +kmod-mii +kmod-libphy +LINUX_7_3:kmod-fixed-phy
++  DEPENDS:=@PCI_SUPPORT @!TARGET_bcm47xx_mips74k +!TARGET_bcm47xx:kmod-ssb +kmod-mii +kmod-libphy +(LINUX_7_3||LINUX_7_4):kmod-fixed-phy
+   SUBMENU:=$(NETWORK_DEVICES_MENU)
+   FILES:=$(LINUX_DIR)/drivers/net/ethernet/broadcom/b44.ko
+   AUTOLOAD:=$(call AutoLoad,19,b44,1)
+diff --git a/package/kernel/linux/modules/sound.mk b/package/kernel/linux/modules/sound.mk
+index effe4b7205aa225484d22f321d703c0a9691bede..a0a3b942cea81f67bc67ab7c6830f2b4f32b3f1d 100644
+--- a/package/kernel/linux/modules/sound.mk
++++ b/package/kernel/linux/modules/sound.mk
+@@ -547,7 +547,7 @@ define KernelPackage/sound-hda-codec-cirrus
+ 	$(LINUX_DIR)/sound/hda/codecs/cirrus/snd-hda-codec-cs421x.ko \
+ 	$(LINUX_DIR)/sound/hda/codecs/cirrus/snd-hda-codec-cs8409.ko
+   AUTOLOAD:=$(call AutoProbe,snd-hda-codec-cs420x snd-hda-codec-cs421x snd-hda-codec-cs8409)
+-  $(call AddDepends/sound,kmod-sound-hda-core +LINUX_7_3:kmod-snd-hda-scodec-component)
++  $(call AddDepends/sound,kmod-sound-hda-core +(LINUX_7_3||LINUX_7_4):kmod-snd-hda-scodec-component)
+ endef
+ 
+ define KernelPackage/sound-hda-codec-cirrus/description
 diff --git a/target/linux/generic/backport-6.18/445-01-v7.5-mmc-core-sdio-retry-without-UHS-if-UHS-init-fails.patch b/target/linux/generic/backport-7.4/445-01-v7.5-mmc-core-sdio-retry-without-UHS-if-UHS-init-fails.patch
 similarity index 100%
 copy from target/linux/generic/backport-6.18/445-01-v7.5-mmc-core-sdio-retry-without-UHS-if-UHS-init-fails.patch
@@ -1580,6 +1628,19 @@ diff --git a/target/linux/x86/legacy/config-7.3 b/target/linux/x86/legacy/config
 similarity index 100%
 copy from target/linux/x86/legacy/config-7.3
 copy to target/linux/x86/legacy/config-7.4
+diff --git a/target/linux/x86/modules.mk b/target/linux/x86/modules.mk
+index e80a8ffe690f8aee1378919477e476b6f7f20880..2726274f9d68d3db9c8dcd5b69c5b581fe3fb357 100644
+--- a/target/linux/x86/modules.mk
++++ b/target/linux/x86/modules.mk
+@@ -5,7 +5,7 @@
+ define KernelPackage/amd-xgbe
+   SUBMENU:=$(NETWORK_DEVICES_MENU)
+   TITLE:=AMD Ethernet on SoC support
+-  DEPENDS:=@PCI_SUPPORT @TARGET_x86_64 +kmod-ptp +kmod-libphy +kmod-mdio-devres +LINUX_7_3:kmod-net-selftests
++  DEPENDS:=@PCI_SUPPORT @TARGET_x86_64 +kmod-ptp +kmod-libphy +kmod-mdio-devres +(LINUX_7_3||LINUX_7_4):kmod-net-selftests
+   KCONFIG:= \
+ 	CONFIG_AMD_XGBE \
+ 	CONFIG_AMD_XGBE_DCB=y
 diff --git a/target/linux/x86/patches-6.18/100-fix_cs5535_clockevt.patch b/target/linux/x86/patches-7.4/100-fix_cs5535_clockevt.patch
 similarity index 100%
 copy from target/linux/x86/patches-6.18/100-fix_cs5535_clockevt.patch
