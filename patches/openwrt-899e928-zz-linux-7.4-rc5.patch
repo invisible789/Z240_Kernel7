@@ -854,9 +854,21 @@ similarity index 100%
 copy from target/linux/generic/pending-6.18/641-net-bridge-switchdev-Don-t-drop-packets-between-port.patch
 copy to target/linux/generic/pending-7.4/641-net-bridge-switchdev-Don-t-drop-packets-between-port.patch
 diff --git a/target/linux/generic/pending-7.3/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch b/target/linux/generic/pending-7.4/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch
-similarity index 100%
+similarity index 99%
 copy from target/linux/generic/pending-7.3/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch
 copy to target/linux/generic/pending-7.4/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch
+index 43f1fa3ce70c903974d457d2eccf93a8d27ab302..9ed6701e4cd8d0547db879eac6660f14c49e2dd0 100644
+--- a/target/linux/generic/pending-7.3/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch
++++ b/target/linux/generic/pending-7.4/642-net-bridge-switchdev-add-br_switchdev_fdb_find_port.patch
+@@ -102,7 +102,7 @@ Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
+ +	    !test_bit(BR_FDB_ADDED_BY_USER, &f->flags))
+ +		return NULL;
+ +
+-+	p = READ_ONCE(f->dst);
+++	p = br_fdb_dst_port(f);
+ +
+ +	return p ? p->dev : NULL;
+ +}
 diff --git a/target/linux/generic/pending-7.3/643-net-dsa-fix-host-fdb-refcount-when-a-bridge-fdb-entry-roams.patch b/target/linux/generic/pending-7.4/643-net-dsa-fix-host-fdb-refcount-when-a-bridge-fdb-entry-roams.patch
 similarity index 100%
 copy from target/linux/generic/pending-7.3/643-net-dsa-fix-host-fdb-refcount-when-a-bridge-fdb-entry-roams.patch
@@ -930,9 +942,21 @@ similarity index 100%
 copy from target/linux/generic/pending-7.3/708-netfilter-flowtable-carry-a-priority-into-the-offload.patch
 copy to target/linux/generic/pending-7.4/708-netfilter-flowtable-carry-a-priority-into-the-offload.patch
 diff --git a/target/linux/generic/pending-7.3/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch b/target/linux/generic/pending-7.4/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch
-similarity index 100%
+similarity index 99%
 copy from target/linux/generic/pending-7.3/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch
 copy to target/linux/generic/pending-7.4/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch
+index 188a0dc11c14c96830c1e0a81f9a32234eab91b0..710d85d0581bf7e44c04f9351688f8150b43abae 100644
+--- a/target/linux/generic/pending-7.3/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch
++++ b/target/linux/generic/pending-7.4/708-netfilter-flowtable-tear-down-direct-xmit-flows-when.patch
+@@ -136,7 +136,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +	/* Offloaded packets do not refresh the entry, it can age out. */
+ +	f = br_fdb_find_rcu(p->br, addr, vid);
+ +
+-+	return !f || READ_ONCE(f->dst) == p;
+++	return !f || br_fdb_dst_port(f) == p;
+ +}
+ +
+ +static const struct nf_br_utils nf_br_utils = {
 diff --git a/target/linux/generic/pending-7.3/709-netfilter-flowtable-advertise-the-vlan-match-in-used_keys.patch b/target/linux/generic/pending-7.4/709-netfilter-flowtable-advertise-the-vlan-match-in-used_keys.patch
 similarity index 100%
 copy from target/linux/generic/pending-7.3/709-netfilter-flowtable-advertise-the-vlan-match-in-used_keys.patch
