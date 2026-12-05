@@ -11,7 +11,8 @@ cd "$DIR" || { echo "no such dir: $DIR"; exit 2; }
 
 KSERIES=7.4
 KVER=7.4-rc5     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
-KREL=7.4.0-rc5   # kernel release (uname -r, /lib/modules/<KREL>)
+KSRCVER=7.4.0-rc5   # VERSION.PATCHLEVEL.SUBLEVEL+EXTRAVERSION of the kernel source Makefile
+KREL=$KVER          # uname -r and /lib/modules/<KREL>: OpenWrt builds with KERNELRELEASE=$(LINUX_VERSION)
 KMAN=${KVER/-rc/_rc}   # version of the kernel package in the manifest (apk wants _rcN)
 case $KVER in *-rc*) KSUFFIX=-${KVER#*-} ;; *) KSUFFIX=.${KVER##*.} ;; esac
 
@@ -46,7 +47,7 @@ kernel_src_checks() {
   ksrc=$(ls -d build_dir/target-*/linux-x86_64/linux-$KSERIES* 2>/dev/null | head -1)
   if [ -z "$ksrc" ]; then bad "prepared kernel source not found (run target/linux/prepare first)"; return; fi
   echo "[src] prepared kernel source ($ksrc)"
-  chk "kernel source is $KREL" bash -c '[ "$(sed -n "s/^VERSION = //p;s/^PATCHLEVEL = //p;s/^SUBLEVEL = //p" "$1/Makefile" | head -3 | paste -sd.)$(sed -n "s/^EXTRAVERSION = *//p" "$1/Makefile" | head -1)" = "$2" ]' _ "$ksrc" "$KREL"
+  chk "kernel source is $KSRCVER" bash -c '[ "$(sed -n "s/^VERSION = //p;s/^PATCHLEVEL = //p;s/^SUBLEVEL = //p" "$1/Makefile" | head -3 | paste -sd.)$(sed -n "s/^EXTRAVERSION = *//p" "$1/Makefile" | head -1)" = "$2" ]' _ "$ksrc" "$KSRCVER"
   chk "OpenWrt flow offload target source is in the prepared tree" test -f "$ksrc/net/netfilter/xt_FLOWOFFLOAD.c"
   kcfg="$ksrc/.config"
   if [ ! -f "$kcfg" ]; then
