@@ -90,10 +90,16 @@ jobs:
         run: |
           rc=$(sed -n 's/^LINUX_VERSION-7.4 = //p' target/linux/generic/kernel-7.4)
           v="7.4$rc"; f="linux-$v.tar.gz"; mkdir -p dl
-          src="https://git.kernel.org/torvalds/t/$f"
-          curl -fsSL --retry 3 -o "dl/$f" "$src" || { src="https://github.com/gregkh/linux/archive/refs/tags/v$v.tar.gz"; curl -fsSL --retry 3 -o "dl/$f" "$src"; }
-          top=$(tar -tzf "dl/$f" | head -1 | cut -d/ -f1)
-          [ "$top" = "linux-$v" ] || { echo "unexpected top directory $top in $f"; exit 1; }
+          # git.kernel.org can answer 200 with a non-tarball page (bot check); every download is validated before use.
+          ok=
+          for src in "https://git.kernel.org/torvalds/t/$f" "https://git.kernel.org/torvalds/t/$f" "https://github.com/gregkh/linux/archive/refs/tags/v$v.tar.gz"; do
+            rm -f "dl/$f"
+            if curl -fsSL --retry 3 --retry-delay 10 -o "dl/$f" "$src" && gzip -t "dl/$f" 2>/dev/null \
+               && [ "$(tar -tzf "dl/$f" | head -1 | cut -d/ -f1)" = "linux-$v" ]; then ok=1; break; fi
+            echo "not a valid linux-$v tarball from $src ($(stat -c %s "dl/$f" 2>/dev/null || echo 0) bytes, $(file -b "dl/$f" 2>/dev/null | cut -c1-60)), trying next"
+            sleep 15
+          done
+          [ -n "$ok" ] || { echo "no valid kernel tarball"; exit 1; }
           tar -xzOf "dl/$f" "linux-$v/Makefile" | sed -n '2,5p'
           h=$(sha256sum "dl/$f" | cut -d' ' -f1)
           sed -i "s/^LINUX_KERNEL_HASH-$v = .*/LINUX_KERNEL_HASH-$v = $h/" target/linux/generic/kernel-7.4
