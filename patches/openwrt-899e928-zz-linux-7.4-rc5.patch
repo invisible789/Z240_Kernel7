@@ -12,7 +12,7 @@ index 77b5571f424fe9e58fc9ccebc0321bff4f545812..4f10f862fd338682e9c2349e2fc6225a
    # to stop the config from asking the question.
    # MIRROR is M because I've needed it for pvmove.
 diff --git a/package/kernel/linux/modules/netdevices.mk b/package/kernel/linux/modules/netdevices.mk
-index 8f28aa0b8ea4d4936547efe2215602f723756e08..c9dd3f3e0913f548c3e31aca461922e23497af57 100644
+index 8f28aa0b8ea4d4936547efe2215602f723756e08..0dd19c0f34fcd809054ab107f9e4e860593ab434 100644
 --- a/package/kernel/linux/modules/netdevices.mk
 +++ b/package/kernel/linux/modules/netdevices.mk
 @@ -598,7 +598,7 @@ define KernelPackage/phy-realtek
@@ -24,6 +24,15 @@ index 8f28aa0b8ea4d4936547efe2215602f723756e08..c9dd3f3e0913f548c3e31aca461922e2
     FILES:=$(LINUX_DIR)/drivers/net/phy/realtek/realtek.ko
     AUTOLOAD:=$(call AutoLoad,18,realtek,1)
  endef
+@@ -1380,7 +1380,7 @@ $(eval $(call KernelPackage,8139cp))
+ define KernelPackage/r8169
+   SUBMENU:=$(NETWORK_DEVICES_MENU)
+   TITLE:=RealTek RTL-8169 PCI Gigabit Ethernet Adapter kernel support
+-  DEPENDS:=@PCI_SUPPORT +kmod-mii +r8169-firmware +kmod-phy-realtek +kmod-mdio-devres
++  DEPENDS:=@PCI_SUPPORT +kmod-mii +r8169-firmware +kmod-phy-realtek +kmod-mdio-devres +LINUX_7_4:kmod-phylink
+   KCONFIG:= \
+     CONFIG_R8169 \
+     CONFIG_R8169_LEDS=y
 @@ -1599,7 +1599,7 @@ $(eval $(call KernelPackage,iavf))
  define KernelPackage/b44
    TITLE:=Broadcom 44xx driver
