@@ -938,10 +938,10 @@ similarity index 100%
 copy from target/linux/generic/pending-7.3/709-netfilter-flowtable-advertise-the-vlan-match-in-used_keys.patch
 copy to target/linux/generic/pending-7.4/709-netfilter-flowtable-advertise-the-vlan-match-in-used_keys.patch
 diff --git a/target/linux/generic/pending-7.3/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch b/target/linux/generic/pending-7.4/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
-similarity index 80%
+similarity index 76%
 copy from target/linux/generic/pending-7.3/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
 copy to target/linux/generic/pending-7.4/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
-index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d6e837a82 100644
+index f5bad87936d13ab244b2b7fe369cee41c28d95cd..73e14a066a5ad647cab9bcba58eb7891c01d7c0d 100644
 --- a/target/linux/generic/pending-7.3/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
 +++ b/target/linux/generic/pending-7.4/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
 @@ -14,7 +14,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
@@ -962,41 +962,40 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   #define BR_PORT_MAB		BIT(BR_PORT_MAB_BIT)
   #define BR_NEIGH_VLAN_SUPPRESS	BIT(BR_NEIGH_VLAN_SUPPRESS_BIT)
   #define BR_NEIGH_FORWARD_GRAT	BIT(BR_NEIGH_FORWARD_GRAT_BIT)
-@@ -32,28 +32,28 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -32,28 +32,20 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   
  --- a/net/bridge/br_forward.c
  +++ b/net/bridge/br_forward.c
 -@@ -202,6 +202,7 @@ void br_flood(struct net_bridge *br, str
 - 	      enum br_pkt_type pkt_type, bool local_rcv, bool local_orig,
 - 	      u16 vid)
-+@@ -223,6 +223,7 @@
-+ 			    struct sk_buff *skb,
-+ 			    bool local_rcv, bool local_orig)
-  {
- +	const unsigned char *dest = eth_hdr(skb)->h_dest;
-  	enum skb_drop_reason reason = SKB_DROP_REASON_NO_TX_TARGET;
+- {
+-+	const unsigned char *dest = eth_hdr(skb)->h_dest;
+- 	enum skb_drop_reason reason = SKB_DROP_REASON_NO_TX_TARGET;
 - 	struct net_bridge_port *prev = NULL;
 - 	struct net_bridge_port *p;
 -@@ -220,6 +221,10 @@ void br_flood(struct net_bridge *br, str
 - 		case BR_PKT_MULTICAST:
 - 			if (!test_bit(BR_MCAST_FLOOD_BIT, &p->flags) && skb->dev != br->dev)
 - 				continue;
-+ 
-+ 	if (err || !fwd->port) {
-+@@ -241,6 +242,10 @@
-+ 		__br_forward(fwd, skb, local_orig);
-+ }
-+ 
- +			if ((p->flags & BR_BPDU_FILTER) &&
- +			    unlikely(is_link_local_ether_addr(dest) &&
- +				     dest[5] == 0))
- +				continue;
+-+			if ((p->flags & BR_BPDU_FILTER) &&
+-+			    unlikely(is_link_local_ether_addr(dest) &&
+-+				     dest[5] == 0))
+-+				continue;
 - 			break;
 - 		case BR_PKT_BROADCAST:
 - 			if (!test_bit(BR_BCAST_FLOOD_BIT, &p->flags) && skb->dev != br->dev)
-+ static int br_flood_port(struct br_fwd_dst *prev,
-+ 			 const struct br_fwd_dst *fwd, struct sk_buff *skb,
-+ 			 enum br_pkt_type pkt_type, bool local_orig)
++@@ -259,6 +259,10 @@
++ 		if (!test_bit(BR_MCAST_FLOOD_BIT, &p->flags) &&
++ 		    skb->dev != p->br->dev)
++ 			return 0;
+++		if ((p->flags & BR_BPDU_FILTER) &&
+++		    unlikely(is_link_local_ether_addr(eth_hdr(skb)->h_dest) &&
+++			     eth_hdr(skb)->h_dest[5] == 0))
+++			return 0;
++ 		break;
++ 	case BR_PKT_BROADCAST:
++ 		if (!test_bit(BR_BCAST_FLOOD_BIT, &p->flags) &&
  --- a/net/bridge/br_input.c
  +++ b/net/bridge/br_input.c
 -@@ -392,6 +392,8 @@ static rx_handler_result_t br_handle_fra
@@ -1004,7 +1003,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   		fwd_mask |= p->group_fwd_mask;
   		switch (dest[5]) {
   		case 0x00:	/* Bridge Group Address */
-@@ -64,7 +64,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -64,7 +56,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   			if (p->br->stp_enabled == BR_NO_STP ||
  --- a/net/bridge/br_sysfs_if.c
  +++ b/net/bridge/br_sysfs_if.c
@@ -1013,7 +1012,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   BRPORT_ATTR_FLAG(broadcast_flood, BR_BCAST_FLOOD_BIT);
   BRPORT_ATTR_FLAG(neigh_suppress, BR_NEIGH_SUPPRESS_BIT);
   BRPORT_ATTR_FLAG(isolated, BR_ISOLATED_BIT);
-@@ -72,7 +72,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -72,7 +64,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   
   #ifdef CONFIG_BRIDGE_IGMP_SNOOPING
   static ssize_t show_multicast_router(struct net_bridge_port *p, char *buf)
@@ -1022,7 +1021,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   	&brport_attr_group_fwd_mask,
   	&brport_attr_neigh_suppress,
   	&brport_attr_isolated,
-@@ -82,7 +82,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -82,7 +74,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   };
  --- a/net/bridge/br_stp_bpdu.c
  +++ b/net/bridge/br_stp_bpdu.c
@@ -1031,7 +1030,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   {
   	unsigned char buf[35];
   
-@@ -92,7 +92,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -92,7 +84,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   		return;
   
   	buf[0] = 0;
@@ -1040,7 +1039,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   {
   	unsigned char buf[4];
   
-@@ -102,7 +102,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -102,7 +94,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   		return;
   
   	buf[0] = 0;
@@ -1049,7 +1048,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   	if (!(br->dev->flags & IFF_UP))
   		goto out;
   
-@@ -114,7 +114,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -114,7 +106,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   
  --- a/include/uapi/linux/if_link.h
  +++ b/include/uapi/linux/if_link.h
@@ -1058,7 +1057,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   	IFLA_BRPORT_NEIGH_VLAN_SUPPRESS,
   	IFLA_BRPORT_BACKUP_NHID,
   	IFLA_BRPORT_NEIGH_FORWARD_GRAT,
-@@ -124,7 +124,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -124,7 +116,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   #define IFLA_BRPORT_MAX (__IFLA_BRPORT_MAX - 1)
  --- a/net/bridge/br_netlink.c
  +++ b/net/bridge/br_netlink.c
@@ -1067,7 +1066,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   		+ nla_total_size(1)	/* IFLA_BRPORT_MAB */
   		+ nla_total_size(1)	/* IFLA_BRPORT_NEIGH_VLAN_SUPPRESS */
   		+ nla_total_size(1)	/* IFLA_BRPORT_NEIGH_FORWARD_GRAT */
-@@ -132,7 +132,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -132,7 +124,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   		+ nla_total_size(sizeof(struct ifla_bridge_id))	/* IFLA_BRPORT_ROOT_ID */
   		+ nla_total_size(sizeof(struct ifla_bridge_id))	/* IFLA_BRPORT_BRIDGE_ID */
   		+ nla_total_size(sizeof(u16))	/* IFLA_BRPORT_DESIGNATED_PORT */
@@ -1076,7 +1075,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   	    nla_put_u8(skb, IFLA_BRPORT_NEIGH_VLAN_SUPPRESS,
   		       !!(flags & BR_NEIGH_VLAN_SUPPRESS)) ||
   	    nla_put_u8(skb, IFLA_BRPORT_NEIGH_FORWARD_GRAT,
-@@ -142,7 +142,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -142,7 +134,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   		return -EMSGSIZE;
   
   	timerval = br_timer_value(&p->message_age_timer);
@@ -1085,7 +1084,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   	[IFLA_BRPORT_NEIGH_VLAN_SUPPRESS] = NLA_POLICY_MAX(NLA_U8, 1),
   	[IFLA_BRPORT_BACKUP_NHID] = { .type = NLA_U32 },
   	[IFLA_BRPORT_NEIGH_FORWARD_GRAT] = NLA_POLICY_MAX(NLA_U8, 1),
-@@ -150,7 +150,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -150,7 +142,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   };
   
   /* Change the state of the port and notify spanning tree */
@@ -1094,7 +1093,7 @@ index f5bad87936d13ab244b2b7fe369cee41c28d95cd..9559110372e3d3dcba70e79d5f24781d
   			 BR_NEIGH_VLAN_SUPPRESS);
   	br_set_port_flag(&set, &clear, tb, IFLA_BRPORT_NEIGH_FORWARD_GRAT,
   			 BR_NEIGH_FORWARD_GRAT);
-@@ -170,7 +170,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+@@ -170,7 +162,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
   
   struct rtnl_link {
   	rtnl_doit_func		doit;

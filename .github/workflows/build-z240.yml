@@ -272,7 +272,7 @@ jobs:
           sed -i '/export FAIL_ON_UNCONFIGURED=1/d' include/kernel-build.mk
           if grep -q FAIL_ON_UNCONFIGURED include/kernel-build.mk; then echo "FAIL_ON_UNCONFIGURED still set"; exit 1; fi
           set +e
-          yes '' | make -j"$(nproc)" target/linux/compile V=s > ../kernel-compile.log 2>&1; rc=${PIPESTATUS[1]}
+          yes '' | make -k -j"$(nproc)" target/linux/compile V=s > ../kernel-compile.log 2>&1; rc=${PIPESTATUS[1]}
           set -e
           { echo "# kernel compile (symbols revealed by selected kmods)"; grep -E '\(NEW\)' ../kernel-compile.log || true; } >> ../kernel-newsyms.txt
           tail -n 300 ../kernel-compile.log > ../kernel-compile-tail.log
