@@ -1,0 +1,6 @@
+[src] prepared kernel source (build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc5)
+  ok    kernel source is 7.4.0-rc5
+  ok    OpenWrt flow offload target source is in the prepared tree
+  skip  kernel .config not generated at this stage (only exists after configure/compile)
+
+ALL CHECKS PASSED (src)
