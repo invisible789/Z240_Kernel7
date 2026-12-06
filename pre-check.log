@@ -1,0 +1,122 @@
+[pre] source tree
+  ok    x86 testing kernel is 7.4
+  ok    generic kernel-7.4 pins 7.4-rc6
+  ok    kernel-7.4 has a source hash for 7.4-rc6
+  ok    patch directory x86/patches-7.4 exists
+  ok    x86/64 default packages include kmod-igb (i350-T4)
+  ok    x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y
+  ok    generic config-7.4 keeps HARDENED_USERCOPY on, x86 does not override
+  ok    generic config-7.4 keeps FORTIFY_SOURCE on, x86 does not override
+  ok    generic config-7.4 keeps SLAB_FREELIST_HARDENED on, x86 does not override
+  ok    generic config-7.4 keeps SLAB_FREELIST_RANDOM on, x86 does not override
+  ok    x86/64 config sets HZ_1000
+  ok    x86/64 config turns guest support off (HYPERVISOR_GUEST)
+  ok    no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config
+  ok    KernelPackage fs-ext4 is defined
+  ok    KernelPackage nvme is defined
+[pre] feeds installed
+  ok    feed package luci
+  ok    feed package chrony (provides the chrony-nts variant)
+  ok    feed package vsftpd
+  ok    feed package nvme-cli
+  ok    feed package libnvme
+  ok    feed package unbound
+  ok    feed package luci-app-ksmbd
+  ok    feed package luci-app-aria2
+  ok    feed package luci-app-adblock
+  ok    feed package luci-app-unbound
+[pre] extra packages (not in any feed)
+  ok    package/qosmate is present
+  ok    package/luci-app-temp-status is present
+[pre] .config selects what we expect
+  ok    target x86/64 generic selected
+  ok    testing kernel selected (CONFIG_TESTING_KERNEL=y)
+  ok    build is for Linux 7.4 (CONFIG_LINUX_7_4=y)
+  ok    ext4 rootfs enabled
+  ok    GRUB EFI images enabled (EFI ext4 combined image)
+  ok    GRUB boot options: quiet, performance governor, C1 max, SMT off, mitigations off, tsc reliable
+  ok    userspace built -O2 for x86-64-v3 / Skylake
+  ok    kernel built for x86-64-v3 / Skylake (KCFLAGS)
+  ok    rootfs partition size unchanged (104 MB, keeps nvme0n1p4)
+  ok    kernel partition size unchanged (16 MB)
+  ok    hardening on: PKG_ASLR_PIE_ALL
+  ok    hardening on: PKG_CC_STACKPROTECTOR_REGULAR
+  ok    hardening on: PKG_FORTIFY_SOURCE_1
+  ok    hardening on: PKG_RELRO_FULL
+  ok    hardening on: KERNEL_CC_STACKPROTECTOR_REGULAR
+  ok    GRUB timeout 2 s
+  ok    preinit failsafe wait 1 s
+  ok    requested package luci selected
+  ok    requested package block-mount selected
+  ok    requested package e2fsprogs selected
+  ok    requested package kmod-fs-ext4 selected
+  ok    requested package nvme-cli selected
+  ok    requested package kmod-nvme selected
+  ok    requested package libnvme selected
+  ok    requested package vsftpd selected
+  ok    requested package luci-app-aria2 selected
+  ok    requested package chrony-nts selected
+  ok    requested package ethtool selected
+  ok    requested package luci-app-adblock selected
+  ok    requested package unbound-anchor selected
+  ok    requested package unbound-checkconf selected
+  ok    requested package luci-app-unbound selected
+  ok    requested package unbound-control selected
+  ok    requested package luci-app-ksmbd selected
+  ok    requested package luci-app-temp-status selected
+  ok    requested package qosmate selected
+  ok    requested package luci-app-qosmate selected
+  ok    requested package odhcpd selected
+  ok    requested package jq selected
+  ok    requested package coreutils-sleep selected
+  ok    NIC driver kmod-igb selected (i350-T4)
+  ok    plain chrony is NOT selected (chrony-nts replaces it)
+  ok    dnsmasq is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    dnsmasq-full is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    dnsmasq-dhcpv6 is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    odhcpd-ipv6only is NOT selected (Unbound + odhcpd full, no dnsmasq)
+  ok    kmod-amazon-ena is NOT selected (hardware not present)
+  ok    kmod-amd-xgbe is NOT selected (hardware not present)
+  ok    kmod-bnx2 is NOT selected (hardware not present)
+  ok    kmod-dwmac-intel is NOT selected (hardware not present)
+  ok    kmod-e1000e is NOT selected (hardware not present)
+  ok    kmod-e1000 is NOT selected (hardware not present)
+  ok    kmod-forcedeth is NOT selected (hardware not present)
+  ok    kmod-igc is NOT selected (hardware not present)
+  ok    kmod-ixgbe is NOT selected (hardware not present)
+  ok    kmod-r8169 is NOT selected (hardware not present)
+  ok    kmod-tg3 is NOT selected (hardware not present)
+  ok    kmod-drm-i915 is NOT selected (hardware not present)
+  ok    vsftpd-tls is NOT selected (conflicts with vsftpd)
+[pre] dependencies pulled in by the requested packages
+  ok    dependency aria2 selected
+  ok    dependency adblock selected
+  ok    dependency unbound-daemon selected
+  ok    dependency ksmbd-server selected
+  ok    dependency kmod-fs-ksmbd selected
+  ok    dependency tc-full selected
+  ok    dependency ip-full selected
+  ok    dependency kmod-sched-cake selected
+  ok    dependency kmod-ifb selected
+  ok    dependency kmod-veth selected
+  ok    dependency libgnutls selected
+  ok    dependency ca-bundle selected
+  ok    dependency ucode selected
+  ok    dependency ucode-mod-ubus selected
+  ok    dependency ucode-mod-uci selected
+  ok    dependency ucode-mod-fs selected
+  ok    dependency kmod-sched selected
+  ok    dependency kmod-netem selected
+  ok    dependency kmod-sched-ctinfo selected
+  ok    dependency kmod-sched-red selected
+  ok    dependency luci-lib-jsonc selected
+  ok    dependency lua selected
+  ok    dependency firewall4 selected
+  ok    dependency kmod-nft-offload selected
+  ok    dependency ppp selected
+  ok    dependency ppp-mod-pppoe selected
+  ok    dependency kmod-pppoe selected
+  ok    dependency odhcp6c selected
+  info  selected packages in .config: 235
+
+ALL CHECKS PASSED (pre)

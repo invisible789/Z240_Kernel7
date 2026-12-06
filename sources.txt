@@ -1,0 +1,19 @@
+run 47716310388 dry_run=true openwrt_ref=de933ffecbf4f8be32bcc78d5e26170c1317245a qosmate_ref=latest-release luci_qosmate_ref=latest-release
+openwrt: de933ffecbf4f8be32bcc78d5e26170c1317245a 2026-12-06 qualcommbe: disable pointer authentication and SVE
+patch: openwrt-de933ff-linux-7.4-rc6.patch sha256 70db081a80344dfb41054752d3f170a1ac7d9e1af0a1498d656bcd50a16a9798
+LINUX_VERSION-7.4 = -rc6
+LINUX_KERNEL_HASH-7.4-rc6 = 0000000000000000000000000000000000000000000000000000000000000000
+13:KERNEL_PATCHVER:=6.18
+14:KERNEL_TESTING_PATCHVER:=7.4
+kernel source: linux-7.4-rc6.tar.gz from https://git.kernel.org/torvalds/t/linux-7.4-rc6.tar.gz sha256 82992140f2ad30987797e29b35a68e84dcbd6a51d4e66815ebb26952429eb825
+feed luci: 59a64516b2d899e4c199c7fb915f1d9f9f1983db 2026-12-06
+feed packages: 3bb823c6154eb44c1ab5bd7c772d1ab3b7ea1a32 2026-12-06
+feed routing: ea8633da9c461a9bdc62a0323439d31180762e03 2026-10-25
+feed telephony: 06feffc2c154993f555b43756ef7db6dd7e58225 2026-10-27
+feed video: 4616bdc1e5f811e98240ccae387970dcd1f39f8e 2026-11-29
+qosmate: ad5ef37a6b38b651849eccb33670a5398e06c876 2026-03-07 Implement autorate status reporting (https://github.com/hudra0/qosmate, requested latest-release, using v1.9.0)
+luci-app-qosmate: f37bc15498f7cbe3cd2cb912d1133551c9a5a738 2026-02-22 Add read permission for cake_type in qosmate.json (https://github.com/hudra0/luci-app-qosmate, requested latest-release, using v1.9.0)
+luci-app-temp-status: 6d127817d92d758e35617620f9567a1336f5f8a5 2026-09-16 Merge pull request #29 from projectaccc/tr-translation (https://github.com/gSpotx2f/luci-app-temp-status, requested HEAD, using HEAD)
+stamped backend (package/qosmate/etc/init.d/qosmate): VERSION="1.9.0"  UPD_CHANNEL="release"
+stamped frontend (package/luci-app-qosmate/htdocs/luci-static/resources/view/settings.js): const UI_VERSION = '1.9.0';  const UI_UPD_CHANNEL = 'release';
+target/linux/x86/64/config-7.4:493:CONFIG_CPUFREQ_ARCH_CUR_FREQ=y
