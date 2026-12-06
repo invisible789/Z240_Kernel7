@@ -59,6 +59,9 @@ kernel_src_checks() {
   chk "kernel: ext4 enabled" grep -qE '^CONFIG_EXT4_FS=(y|m)' "$kcfg"
   chk "kernel: CPUFREQ_ARCH_CUR_FREQ=y (scaling_cur_freq shows the real clock)" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' "$kcfg"
   chk "kernel: Intel igb (i350) enabled" grep -qE '^CONFIG_IGB=(y|m)' "$kcfg"
+  for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM STACKPROTECTOR; do
+    chk "kernel: $o is off" grep -q "^# CONFIG_$o is not set" "$kcfg"
+  done
   echo "[src] CPU frequency / idle related kernel options (informational; compare with the stable 25.12 kernel if CPUs stick at a low clock)"
   grep -E '^(# )?CONFIG_(CPU_FREQ|CPU_FREQ_DEFAULT_GOV_[A-Z]+|CPU_FREQ_GOV_[A-Z]+|X86_INTEL_PSTATE|X86_PCC_CPUFREQ|X86_ACPI_CPUFREQ|ACPI_CPPC_LIB|ACPI_PROCESSOR|INTEL_IDLE|CPU_IDLE_GOV_[A-Z]+|HZ|NO_HZ[A-Z_]*|HWP_[A-Z_]*|X86_AMD_PSTATE)[= ]' "$kcfg" | sed 's/^/  info  /'
   info "kernel source dir: $ksrc"
@@ -73,6 +76,9 @@ pre)
   chk "patch directory x86/patches-$KSERIES exists" test -d target/linux/x86/patches-$KSERIES
   chk "x86/64 default packages include kmod-igb (i350-T4)" grep -q 'kmod-igb' target/linux/x86/image/64.mk
   chk "x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' target/linux/x86/64/config-$KSERIES
+  for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM; do
+    chk "generic config-$KSERIES turns $o off, x86 does not override" bash -c 'grep -q "^# CONFIG_$1 is not set" target/linux/generic/config-$2 && ! grep -q "^CONFIG_$1=" target/linux/x86/config-$2 target/linux/x86/64/config-$2' _ "$o" "$KSERIES"
+  done
   chk "no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config" bash -c '! grep -q "CPUFREQ_ARCH_CUR_FREQ is not set" target/linux/generic/config-$1 target/linux/x86/config-$1 target/linux/x86/64/config-$1' _ "$KSERIES"
   chk "KernelPackage fs-ext4 is defined" grep -q '^define KernelPackage/fs-ext4' package/kernel/linux/modules/fs.mk
   chk "KernelPackage nvme is defined" grep -q '^define KernelPackage/nvme' package/kernel/linux/modules/block.mk
@@ -101,6 +107,16 @@ pre)
     chk "build is for Linux $KSERIES (CONFIG_LINUX_${KSERIES/./_}=y)" grep -q "^CONFIG_LINUX_${KSERIES/./_}=y" .config
     chk "ext4 rootfs enabled" grep -q '^CONFIG_TARGET_ROOTFS_EXT4FS=y' .config
     chk "GRUB EFI images enabled (EFI ext4 combined image)" grep -q '^CONFIG_GRUB_EFI_IMAGES=y' .config
+    chk "GRUB boot options: quiet, performance governor, C1 max, SMT off, mitigations off, tsc reliable" grep -q '^CONFIG_GRUB_BOOTOPTS="quiet cpufreq.default_governor=performance intel_idle.max_cstate=1 nosmt mitigations=off tsc=reliable"' .config
+    chk "userspace built -O2 for x86-64-v3 / Skylake" grep -q '^CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v3 -mtune=skylake"' .config
+    chk "kernel built for x86-64-v3 / Skylake (KCFLAGS)" grep -q '^CONFIG_KERNEL_CFLAGS="-march=x86-64-v3 -mtune=skylake"' .config
+    chk "rootfs partition size unchanged (104 MB, keeps nvme0n1p4)" grep -q '^CONFIG_TARGET_ROOTFS_PARTSIZE=104$' .config
+    chk "kernel partition size unchanged (16 MB)" grep -q '^CONFIG_TARGET_KERNEL_PARTSIZE=16$' .config
+    for o in PKG_ASLR_PIE_NONE PKG_CC_STACKPROTECTOR_NONE PKG_FORTIFY_SOURCE_NONE PKG_RELRO_NONE KERNEL_CC_STACKPROTECTOR_NONE; do
+      chk "hardening off: $o" grep -q "^CONFIG_$o=y" .config
+    done
+    chk "GRUB timeout 2 s" grep -q '^CONFIG_GRUB_TIMEOUT="2"' .config
+    chk "preinit failsafe wait 1 s" grep -q '^CONFIG_TARGET_PREINIT_TIMEOUT=1$' .config
     for p in $REQUESTED; do
       chk "requested package $p selected" grep -q "^CONFIG_PACKAGE_${p}=y" .config
     done
@@ -154,6 +170,12 @@ post)
   root=$(ls -d build_dir/target-*/root-x86 2>/dev/null | head -1)
   if [ -n "$root" ]; then
     echo "[post] rootfs contents ($root)"
+    chk "preinit failsafe wait is 1 s in the rootfs" grep -q '^fs_failsafe_wait_timeout=1$' "$root/lib/preinit/00_preinit.conf"
+    for reg in backend_reg.md5 frontend_reg.md5; do
+      chk "QoSmate $reg present and every listed file matches (offline health check)" bash -c 'f="$1/etc/qosmate.d/$2"; [ -s "$f" ] || exit 1; while read -r sum path; do [ "$(md5sum "$1$path" 2>/dev/null | cut -d" " -f1)" = "$sum" ] || exit 1; done < "$f"' _ "$root" "$reg"
+    done
+    chk "QoSmate backend registry lists 11 files" bash -c '[ "$(grep -c . "$1/etc/qosmate.d/backend_reg.md5")" = 11 ]' _ "$root"
+    chk "QoSmate frontend registry lists 14 files" bash -c '[ "$(grep -c . "$1/etc/qosmate.d/frontend_reg.md5")" = 14 ]' _ "$root"
     chk "vsftpd binary installed" test -x "$root/usr/sbin/vsftpd"
     chk "chronyd installed" test -x "$root/usr/sbin/chronyd"
     chk "chronyd is linked against GnuTLS (NTS)" bash -c 'grep -aq "gnutls" "'"$root"'/usr/sbin/chronyd"'

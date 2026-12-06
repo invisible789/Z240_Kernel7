@@ -22,7 +22,7 @@ on:
         type: boolean
       openwrt_ref:
         description: "OpenWrt commit to build; patches/ is made for the default, other commits may not apply"
-        default: 899e928421cf1f6c729db32fc10816720cc98f16
+        default: ea42d87528432eabb9bb6aa28634a8de3a748a97
         type: string
       qosmate_ref:
         description: "qosmate (backend): latest-release = newest vX.Y.Z tag, or main, a tag, a branch or a commit"
@@ -188,6 +188,50 @@ jobs:
           l_sha=$(grep '^luci-app-qosmate:' ../sources.txt | tail -n 1 | cut -d' ' -f2)
           stamp_qosmate backend  qosmate           etc/init.d/qosmate                           "$q_ref" "$q_sha"
           stamp_qosmate frontend luci-app-qosmate  htdocs/luci-static/resources/view/settings.js "$l_ref" "$l_sha"
+
+          # QoSmate's package Makefiles install only part of what its health check requires; the rest (autorate scripts
+          # and service, tc netem .dist tables, defaults copy, luci.qosmate_stats) is normally downloaded by its updater
+          # on first start, which fails at boot before WAN is up (seen on the 7.4-rc5 flash). Install them from the same
+          # tagged sources, and ship the md5 registries the updater would write, so the integrity check passes offline.
+          ins_before_endef() {   # $1 = Makefile, $2 = define line, $3 = lines to insert
+            awk -v def="$2" -v add="$3" '{l=$0; sub(/\r$/,"",l)} l==def{f=1} f&&l=="endef"{print add; f=0} {print}' "$1" > "$1.new" && mv "$1.new" "$1"
+            grep -qF "$(printf '%s' "$3" | head -n 1)" "$1" || { echo "insert into $1 failed"; return 1; }
+          }
+          reg() {   # $1 = package dir, then pairs: source-path dest-path; prints md5sum-format lines for dest paths
+            local d="$1"; shift
+            while [ $# -ge 2 ]; do printf '%s  %s\n' "$(md5sum "package/$d/$1" | cut -d' ' -f1)" "$2"; shift 2; done
+          }
+          q=package/qosmate; l=package/luci-app-qosmate
+          for f in etc/qosmate-autorate.sh etc/qosmate-autorate-tc.sh etc/init.d/qosmate-autorate usr/lib/tc/experimental.dist \
+                   usr/lib/tc/normal.dist usr/lib/tc/normmix20-64.dist usr/lib/tc/pareto.dist usr/lib/tc/paretonormal.dist; do
+            [ -f "$q/$f" ] || { echo "qosmate source lacks $f"; exit 1; }
+          done
+          [ -f "$l/root/usr/libexec/rpcd/luci.qosmate_stats" ] || { echo "luci-app-qosmate source lacks luci.qosmate_stats"; exit 1; }
+          set -- etc/init.d/qosmate /etc/init.d/qosmate etc/qosmate.sh /etc/qosmate.sh etc/config/qosmate /etc/qosmate.d/qosmate-defaults \
+            etc/qosmate-autorate.sh /etc/qosmate-autorate.sh etc/qosmate-autorate-tc.sh /etc/qosmate-autorate-tc.sh \
+            etc/init.d/qosmate-autorate /etc/init.d/qosmate-autorate
+          for t in experimental normal normmix20-64 pareto paretonormal; do set -- "$@" usr/lib/tc/$t.dist /usr/lib/tc/$t.dist; done
+          reg qosmate "$@" > "$q/backend_reg.md5"
+          set -- root/usr/share/luci/menu.d/luci-app-qosmate.json /usr/share/luci/menu.d/luci-app-qosmate.json \
+            root/usr/share/rpcd/acl.d/luci-app-qosmate.json /usr/share/rpcd/acl.d/luci-app-qosmate.json \
+            root/usr/libexec/rpcd/luci.qosmate /usr/libexec/rpcd/luci.qosmate \
+            root/usr/libexec/rpcd/luci.qosmate_stats /usr/libexec/rpcd/luci.qosmate_stats
+          for j in settings hfsc cake advanced rules ratelimits connections custom_rules ipsets statistics; do
+            set -- "$@" htdocs/luci-static/resources/view/$j.js /www/luci-static/resources/view/qosmate/$j.js
+          done
+          reg luci-app-qosmate "$@" > "$l/frontend_reg.md5"
+          ins_before_endef "$q/Makefile" 'define Package/qosmate/install' "$(printf '%s\n' \
+            '	$(INSTALL_DIR) $(1)/etc/qosmate.d $(1)/usr/lib/tc' \
+            '	$(INSTALL_BIN) ./etc/qosmate-autorate.sh ./etc/qosmate-autorate-tc.sh $(1)/etc/' \
+            '	$(INSTALL_BIN) ./etc/init.d/qosmate-autorate $(1)/etc/init.d/' \
+            '	$(INSTALL_DATA) ./usr/lib/tc/experimental.dist ./usr/lib/tc/normal.dist ./usr/lib/tc/normmix20-64.dist ./usr/lib/tc/pareto.dist ./usr/lib/tc/paretonormal.dist $(1)/usr/lib/tc/' \
+            '	$(INSTALL_DATA) ./etc/config/qosmate $(1)/etc/qosmate.d/qosmate-defaults' \
+            '	$(INSTALL_DATA) ./backend_reg.md5 $(1)/etc/qosmate.d/')"
+          ins_before_endef "$l/Makefile" 'define Package/$(PKG_NAME)/install' "$(printf '%s\n' \
+            '	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' \
+            '	$(INSTALL_DIR) $(1)/etc/qosmate.d' \
+            '	$(INSTALL_DATA) ./frontend_reg.md5 $(1)/etc/qosmate.d/')"
+          { echo "qosmate backend_reg.md5:"; cat "$q/backend_reg.md5"; echo "luci-app-qosmate frontend_reg.md5:"; cat "$l/frontend_reg.md5"; } | tee -a ../qosmate-stamp.txt
 
       - name: Kernel config - make scaling_cur_freq report the real frequency (CPUFREQ_ARCH_CUR_FREQ)
         working-directory: openwrt

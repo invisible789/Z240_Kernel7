@@ -37,3 +37,40 @@ CONFIG_PACKAGE_odhcpd=y
 # CONFIG_PACKAGE_dnsmasq is not set
 # CONFIG_PACKAGE_dnsmasq-full is not set
 # CONFIG_PACKAGE_dnsmasq-dhcpv6 is not set
+# Boot-path trims from the 7.4-rc5 boot log (2026-12-05):
+# - quiet = console loglevel 4. The x86 GRUB template always adds console=ttyS0,115200n8; at registration ttyS0 replayed the
+#   whole boot log at 115200 baud (0.048 s -> 1.077 s stall). dmesg/logread still keep every message.
+# - cpufreq.default_governor=performance: intel_pstate (HWP) starts in its performance policy (EPP 0) instead of powersave
+#   until /etc/z240-net-tune.sh runs from rc.local.
+# - intel_idle.max_cstate=1: POLL + C1 only (2 us exit) from the first instruction; the tune script already disables
+#   C1E..C8 at runtime, this also covers boot and does not depend on the script.
+# - nosmt: Hyper-Threading off (4 cores / 4 threads). Removes the MDS / MMIO Stale Data cross-thread exposure and sibling
+#   contention; igb then creates 4 queues per port instead of 8.
+# - mitigations=off: no IBRS on kernel entry, no page-table isolation, no CPU buffer clearing on return to user space
+#   (removes the per-syscall cost for Unbound, vsftpd, aria2, chrony). User's decision.
+# - tsc=reliable: no clocksource watchdog (TSC vs HPET read every 0.5 s) and no boot-time TSC stability checks. Kaby Lake
+#   TSC is constant + nonstop, and C1 is the deepest idle state, so it never stops.
+CONFIG_GRUB_BOOTOPTS="quiet cpufreq.default_governor=performance intel_idle.max_cstate=1 nosmt mitigations=off tsc=reliable"
+CONFIG_GRUB_TIMEOUT="2"
+# Failsafe key wait in preinit was 4 s (4.29 s -> 8.41 s in the log). The GRUB "OpenWrt (failsafe)" entry passes
+# failsafe=true and skips this wait, so failsafe stays reachable. The prompt is only visible with IMAGEOPT + PREINITOPT.
+CONFIG_IMAGEOPT=y
+CONFIG_PREINITOPT=y
+CONFIG_TARGET_PREINIT_TIMEOUT=1
+# Compiler flags (E3-1270 v6, Kaby Lake: x86-64-v3 = AVX/AVX2/BMI1/BMI2/FMA/MOVBE/LZCNT/F16C). Partition sizes unchanged.
+# Userspace (musl, busybox, every package): -O2 instead of -Os, v3 ISA, scheduling tuned for Skylake/Kaby Lake.
+# Kernel: KCFLAGS is appended after arch/x86's own flags, so -march/-mtune win while its explicit -mno-sse/-mno-avx
+# still keep FPU/SIMD out of kernel code (same effect as X86_NATIVE_CPU, which cannot be used on the GitHub runner).
+CONFIG_DEVEL=y
+CONFIG_TARGET_OPTIONS=y
+CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v3 -mtune=skylake"
+CONFIG_KERNEL_CFLAGS="-march=x86-64-v3 -mtune=skylake"
+# Hardening off (user's decision, same trade-off as mitigations=off).
+# Userspace: no stack protector, no _FORTIFY_SOURCE, no RELRO, no PIE.
+CONFIG_PKG_ASLR_PIE_NONE=y
+CONFIG_PKG_CC_STACKPROTECTOR_NONE=y
+CONFIG_PKG_FORTIFY_SOURCE_NONE=y
+CONFIG_PKG_RELRO_NONE=y
+# Kernel: no stack protector here; HARDENED_USERCOPY, FORTIFY_SOURCE, SLAB_FREELIST_HARDENED and SLAB_FREELIST_RANDOM are
+# switched off in target/linux/x86/64/config-7.4 by the workflow ("Kernel config" step).
+CONFIG_KERNEL_CC_STACKPROTECTOR_NONE=y

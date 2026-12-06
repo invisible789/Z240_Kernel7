@@ -3,10 +3,21 @@
 **Release candidate kernel. Not for the production router.** Test only from a spare drive; the 7.3.7 build on `main` is
 the one to run. Logs go to `ci-logs-74rc-dry` / `ci-logs-74rc-build`, the image artifact is `z240-openwrt-linux74rc-x86-64`.
 
-`patches/` holds two patches, applied in name order on OpenWrt `899e928421cf`:
-1. `openwrt-899e928-linux-7.3.7.patch`: the 7.3.7 support from `main`
-2. `openwrt-899e928-zz-linux-7.4-rc5.patch`: `*-7.4` copies of the 7.3 patch dirs and configs, `KERNEL_TESTING_PATCHVER:=7.4`,
-   `kernel-7.4` (`LINUX_VERSION-7.4 = -rc5`)
+**Base (2026-12-06):** OpenWrt main `ea42d87528432eabb9bb6aa28634a8de3a748a97`. `patches/openwrt-ea42d87-linux-7.4-rc5.patch`
+holds everything on top of it: the 7.3.7 support (Julius `kernel-7.3-generic-next` 7ba7e13f + 7.3.7 refresh) and the 7.4-rc5
+port below, merged onto that main. Main's 6.18-only DRM/HDMI/dma-buf module split is not carried to 7.4 except `834`
+(no KCMP), `906` (sync_file inside the dma-buf module) and `907`; its new kmod dependencies (`kmod-hdmi`,
+`kmod-drm-mipi-dsi`, `kmod-drm-videomode`) are skipped on 7.4 (`+!LINUX_7_4:`), where those helpers stay built in.
+
+**Performance profile (user's choice):** GRUB `quiet cpufreq.default_governor=performance intel_idle.max_cstate=1 nosmt
+mitigations=off tsc=reliable`, GRUB timeout 2 s, preinit failsafe wait 1 s, userspace `-O2 -march=x86-64-v3 -mtune=skylake`,
+kernel KCFLAGS the same, userspace PIE/stack protector/FORTIFY/RELRO off, kernel stack protector, HARDENED_USERCOPY,
+FORTIFY_SOURCE and SLAB_FREELIST_HARDENED/RANDOM off (in `generic/config-7.4`). With `nosmt` the router has 4 CPUs and igb
+4 queues per port: `/etc/z240-net-tune.sh` must use 4 CPUs.
+
+**QoSmate:** the autorate scripts and service, the tc netem `.dist` tables, `/etc/qosmate.d/qosmate-defaults`,
+`luci.qosmate_stats` and the `backend_reg.md5`/`frontend_reg.md5` registries are built into the image, so QoSmate starts
+at first boot without downloading anything.
 
 Changes against the 7.3 patch set, all checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
 - **dropped, already in 7.4-rc5 (12):** backport `735` `786-02` `791` `802-01..03` `894-01..03` `946` `967-35b`, pending `796`
