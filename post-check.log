@@ -1,0 +1,153 @@
+[post] build output
+  ok    EFI ext4 image: bin/targets/x86/64/openwrt-x86-64-generic-ext4-combined-efi.img.gz
+  ok    image is larger than 8 MB
+  ok    image is a valid gzip file
+  info  4c88eacc1d3ae690d09efffd941cce1e226a02a001cffb58506b3ec3f8a9a5b1  openwrt-x86-64-generic-ext4-combined-efi.img.gz
+[post] package manifest (bin/targets/x86/64/openwrt-x86-64-generic.manifest)
+  ok    manifest has luci
+  ok    manifest has block-mount
+  ok    manifest has e2fsprogs
+  ok    manifest has kmod-fs-ext4
+  ok    manifest has nvme-cli
+  ok    manifest has kmod-nvme
+  ok    manifest has libnvme
+  ok    manifest has vsftpd
+  ok    manifest has luci-app-aria2
+  ok    manifest has chrony-nts
+  ok    manifest has ethtool
+  ok    manifest has luci-app-adblock
+  ok    manifest has unbound-anchor
+  ok    manifest has unbound-checkconf
+  ok    manifest has luci-app-unbound
+  ok    manifest has unbound-control
+  ok    manifest has luci-app-ksmbd
+  ok    manifest has luci-app-temp-status
+  ok    manifest has qosmate
+  ok    manifest has luci-app-qosmate
+  ok    manifest has odhcpd
+  ok    manifest has jq
+  ok    manifest has coreutils-sleep
+  ok    manifest has aria2
+  ok    manifest has adblock
+  ok    manifest has unbound-daemon
+  ok    manifest has ksmbd-server
+  ok    manifest has kmod-fs-ksmbd
+  ok    manifest has tc-full
+  ok    manifest has ip-full
+  ok    manifest has kmod-sched-cake
+  ok    manifest has kmod-ifb
+  ok    manifest has kmod-veth
+  ok    manifest has libgnutls
+  ok    manifest has ca-bundle
+  ok    manifest has ucode
+  ok    manifest has ucode-mod-ubus
+  ok    manifest has ucode-mod-uci
+  ok    manifest has ucode-mod-fs
+  ok    manifest has kmod-sched
+  ok    manifest has kmod-netem
+  ok    manifest has kmod-sched-ctinfo
+  ok    manifest has kmod-sched-red
+  ok    manifest has luci-lib-jsonc
+  ok    manifest has lua
+  ok    manifest has firewall4
+  ok    manifest has kmod-nft-offload
+  ok    manifest has ppp
+  ok    manifest has ppp-mod-pppoe
+  ok    manifest has kmod-pppoe
+  ok    manifest has odhcp6c
+  ok    manifest has kmod-igb
+  ok    manifest has no plain chrony
+  ok    manifest has no dnsmasq of any variant
+  ok    manifest has no odhcpd-ipv6only (full odhcpd instead)
+  ok    kernel in manifest is 7.4_rc5
+  info  kernel: kernel - 7.4_rc5~820b792ba051f6ead8167ac79a950275-r1
+[src] prepared kernel source (build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc5)
+  ok    kernel source is 7.4.0-rc5
+  ok    OpenWrt flow offload target source is in the prepared tree
+  ok    kernel: Intel P-state driver enabled (X86_INTEL_PSTATE=y)
+  ok    kernel: NVMe block driver enabled
+  ok    kernel: ext4 enabled
+  ok    kernel: CPUFREQ_ARCH_CUR_FREQ=y (scaling_cur_freq shows the real clock)
+  ok    kernel: Intel igb (i350) enabled
+  ok    kernel hardening: HARDENED_USERCOPY is on
+  ok    kernel hardening: FORTIFY_SOURCE is on
+  ok    kernel hardening: SLAB_FREELIST_HARDENED is on
+  ok    kernel hardening: SLAB_FREELIST_RANDOM is on
+  ok    kernel hardening: STACKPROTECTOR is on
+[src] CPU frequency / idle related kernel options (informational; compare with the stable 25.12 kernel if CPUs stick at a low clock)
+  info  CONFIG_NO_HZ_COMMON=y
+  info  CONFIG_NO_HZ_IDLE=y
+  info  # CONFIG_NO_HZ_FULL is not set
+  info  CONFIG_NO_HZ=y
+  info  CONFIG_HZ=100
+  info  CONFIG_ACPI_CPPC_LIB=y
+  info  CONFIG_ACPI_PROCESSOR=y
+  info  CONFIG_CPU_FREQ=y
+  info  CONFIG_CPU_FREQ_GOV_COMMON=y
+  info  # CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE is not set
+  info  # CONFIG_CPU_FREQ_DEFAULT_GOV_POWERSAVE is not set
+  info  # CONFIG_CPU_FREQ_DEFAULT_GOV_USERSPACE is not set
+  info  CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y
+  info  CONFIG_CPU_FREQ_GOV_PERFORMANCE=y
+  info  # CONFIG_CPU_FREQ_GOV_POWERSAVE is not set
+  info  # CONFIG_CPU_FREQ_GOV_USERSPACE is not set
+  info  CONFIG_CPU_FREQ_GOV_ONDEMAND=y
+  info  # CONFIG_CPU_FREQ_GOV_CONSERVATIVE is not set
+  info  CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+  info  CONFIG_X86_INTEL_PSTATE=y
+  info  # CONFIG_X86_PCC_CPUFREQ is not set
+  info  CONFIG_X86_AMD_PSTATE=y
+  info  CONFIG_X86_ACPI_CPUFREQ=y
+  info  CONFIG_CPU_IDLE_GOV_LADDER=y
+  info  CONFIG_CPU_IDLE_GOV_MENU=y
+  info  CONFIG_CPU_IDLE_GOV_TEO=y
+  info  CONFIG_CPU_IDLE_GOV_HALTPOLL=y
+  info  CONFIG_INTEL_IDLE=y
+  info  kernel source dir: build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc5
+[post] rootfs contents (build_dir/target-x86_64_musl/root-x86)
+  ok    preinit failsafe wait is 1 s in the rootfs
+  ok    QoSmate backend_reg.md5 present and every listed file matches (offline health check)
+  ok    QoSmate frontend_reg.md5 present and every listed file matches (offline health check)
+  ok    QoSmate backend registry lists 11 files
+  ok    QoSmate frontend registry lists 14 files
+  ok    vsftpd binary installed
+  ok    chronyd installed
+  ok    chronyd is linked against GnuTLS (NTS)
+  ok    unbound installed
+  ok    unbound-control installed
+  ok    unbound-checkconf installed
+  ok    unbound-anchor installed
+  ok    nvme-cli installed
+  ok    ethtool installed
+  ok    aria2c installed
+  ok    ksmbd installed
+  ok    block (block-mount) installed
+  ok    e2fsck installed
+  ok    odhcpd binary installed
+  ok    no dnsmasq binary in the rootfs
+  ok    unbound odhcpd lease script installed (ucode)
+  ok    unbound-control installed
+  info  /etc/config/dhcp is absent in the image (odhcpd creates it at first boot); keep your own with /etc/sysupgrade.conf
+  ok    qosmate backend version stamped in the image (VERSION="1.9.0", UPD_CHANNEL="release")
+  ok    qosmate backend has no leftover VERSION="dev"
+  ok    luci-app-qosmate version stamped in the image (UI_VERSION 1.9.0, channel release)
+  ok    qosmate script installed
+  ok    qosmate init script installed
+  ok    qosmate default config installed
+  ok    luci-app-qosmate LuCI files installed
+  ok    temp-status rpcd script installed
+  ok    ext4 kernel support present (module or built in)
+  ok    rootfs has modules for 7.4-rc5 only
+  ok    driver igb present (module or built in)
+  ok    driver sch_cake present (module or built in)
+  ok    driver sch_hfsc present (module or built in)
+  ok    driver ifb present (module or built in)
+  ok    driver veth present (module or built in)
+  ok    driver act_ctinfo present (module or built in)
+  ok    driver pppoe present (module or built in)
+  ok    driver nft_flow_offload present (module or built in)
+  ok    driver ksmbd present (module or built in)
+  ok    driver nvme present (module or built in)
+  ok    driver ext4 present (module or built in)
+
+ALL CHECKS PASSED (post)
