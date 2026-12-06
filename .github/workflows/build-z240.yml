@@ -22,7 +22,7 @@ on:
         type: boolean
       openwrt_ref:
         description: "OpenWrt commit to build; patches/ is made for the default, other commits may not apply"
-        default: ea42d87528432eabb9bb6aa28634a8de3a748a97
+        default: de933ffecbf4f8be32bcc78d5e26170c1317245a
         type: string
       qosmate_ref:
         description: "qosmate (backend): latest-release = newest vX.Y.Z tag, or main, a tag, a branch or a commit"

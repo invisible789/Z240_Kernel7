@@ -1,18 +1,27 @@
-# Branch 7.4_Rc_Releases: Linux 7.4-rc5 experiment
+# Branch 7.4_Rc_Releases: Linux 7.4-rc6 experiment
 
 **Release candidate kernel. Not for the production router.** Test only from a spare drive; the 7.3.7 build on `main` is
 the one to run. Logs go to `ci-logs-74rc-dry` / `ci-logs-74rc-build`, the image artifact is `z240-openwrt-linux74rc-x86-64`.
 
-**Base (2026-12-06):** OpenWrt main `ea42d87528432eabb9bb6aa28634a8de3a748a97`. `patches/openwrt-ea42d87-linux-7.4-rc5.patch`
-holds everything on top of it: the 7.3.7 support (Julius `kernel-7.3-generic-next` 7ba7e13f + 7.3.7 refresh) and the 7.4-rc5
-port below, merged onto that main. Main's 6.18-only DRM/HDMI/dma-buf module split is not carried to 7.4 except `834`
-(no KCMP), `906` (sync_file inside the dma-buf module) and `907`; its new kmod dependencies (`kmod-hdmi`,
+**Base (2026-12-07):** OpenWrt main `de933ffecbf4f8be32bcc78d5e26170c1317245a`. `patches/openwrt-de933ff-linux-7.4-rc6.patch`
+holds everything on top of it: the 7.3.7 support (Julius `kernel-7.3-generic-next` 7ba7e13f + 7.3.7 refresh) and the 7.4
+port below, merged onto that main. The full 7.4 patch stack applies to `v7.4-rc6` (0 failures, 15 with fuzz <= 2);
+main ea42d87..de933ff touched no file the patch touches (62 commits: qualcommax CPR4, realtek, odhcpd in ujail as an
+unprivileged user, dnsmasq mktemp, ubus ACL reload).
+
+**rc6 build changes (2026-12-07):** kernel `HZ_1000` (was 100: 2 ms NAPI time slice instead of 20 ms); no guest support in
+the kernel (Xen, KVM guest, paravirt ops, Hyper-V, VMware, virtio) and no Fusion MPT / Realtek card readers (bare metal);
+`PKG_ASLR_PIE_ALL` (every package PIE, was REGULAR); the x86/64 profile's unused drivers are not built into the image
+(`kmod-drm-i915`, `r8169`, `igc`, `ixgbe`, `e1000`, `e1000e`, `tg3`, `bnx2`, `amazon-ena`, `forcedeth`, `amd-xgbe`,
+`dwmac-intel`).
+
+Main's 6.18-only DRM/HDMI/dma-buf module split is not carried to 7.4 except `834` (no KCMP), `906` (sync_file inside the dma-buf module) and `907`; its new kmod dependencies (`kmod-hdmi`,
 `kmod-drm-mipi-dsi`, `kmod-drm-videomode`) are skipped on 7.4 (`+!LINUX_7_4:`), where those helpers stay built in.
 
 **Performance profile (user's choice):** GRUB `quiet cpufreq.default_governor=performance intel_idle.max_cstate=1 nosmt
 mitigations=off tsc=reliable`, GRUB timeout 2 s, preinit failsafe wait 1 s, userspace `-O2 -march=x86-64-v3 -mtune=skylake`,
-kernel KCFLAGS the same. Hardening stays at OpenWrt defaults because camera/NVR ports are forwarded from WAN: userspace
-PIE, stack protector, FORTIFY_SOURCE and full RELRO; kernel stack protector, HARDENED_USERCOPY, FORTIFY_SOURCE and
+kernel KCFLAGS the same. Hardening stays at OpenWrt defaults because camera/NVR ports are forwarded from WAN: PIE for
+all packages, stack protector, FORTIFY_SOURCE and full RELRO; kernel stack protector, HARDENED_USERCOPY, FORTIFY_SOURCE and
 SLAB_FREELIST_HARDENED/RANDOM (check.sh fails the build if any of them is off). With `nosmt` the router has 4 CPUs and igb
 4 queues per port: `/etc/z240-net-tune.sh` must use 4 CPUs.
 
@@ -20,7 +29,7 @@ SLAB_FREELIST_HARDENED/RANDOM (check.sh fails the build if any of them is off). 
 `luci.qosmate_stats` and the `backend_reg.md5`/`frontend_reg.md5` registries are built into the image, so QoSmate starts
 at first boot without downloading anything.
 
-Changes against the 7.3 patch set, all checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
+Changes against the 7.3 patch set, first checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
 - **dropped, already in 7.4-rc5 (12):** backport `735` `786-02` `791` `802-01..03` `894-01..03` `946` `967-35b`, pending `796`
 - **dropped, do not apply and not used on x86:** Motorcomm YT922x DSA series, MaxLinear MxL862xx DSA `760-10..15` /
   `795-08`, jffs2 `140` `141`, SPI-NOR `485`, MediaTek `738-01`, mhi `935`, Realtek `742` `743` `800-06` `721-01/02`,

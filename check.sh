@@ -10,8 +10,8 @@ DIR="${2:?usage: check.sh pre|src|post <openwrt-dir>}"
 cd "$DIR" || { echo "no such dir: $DIR"; exit 2; }
 
 KSERIES=7.4
-KVER=7.4-rc5     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
-KSRCVER=7.4.0-rc5   # VERSION.PATCHLEVEL.SUBLEVEL+EXTRAVERSION of the kernel source Makefile
+KVER=7.4-rc6     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
+KSRCVER=7.4.0-rc6   # VERSION.PATCHLEVEL.SUBLEVEL+EXTRAVERSION of the kernel source Makefile
 KREL=$KVER          # uname -r and /lib/modules/<KREL>: OpenWrt builds with KERNELRELEASE=$(LINUX_VERSION)
 KMAN=${KVER/-rc/_rc}   # version of the kernel package in the manifest (apk wants _rcN)
 case $KVER in *-rc*) KSUFFIX=-${KVER#*-} ;; *) KSUFFIX=.${KVER##*.} ;; esac
@@ -41,6 +41,10 @@ kmod-sched kmod-netem kmod-sched-ctinfo kmod-sched-red luci-lib-jsonc lua firewa
 
 # Pinned explicitly in z240.diffconfig: the i350-T4 NIC driver. Without it the router has no network.
 NIC="kmod-igb"
+# x86/64 generic DEVICE_PACKAGES for hardware the Z240 does not have; deselected in z240.diffconfig.
+UNUSED="kmod-amazon-ena kmod-amd-xgbe kmod-bnx2 kmod-dwmac-intel kmod-e1000e kmod-e1000 kmod-forcedeth kmod-igc kmod-ixgbe kmod-r8169 kmod-tg3 kmod-drm-i915"
+# Guest/virtualisation and unused bus drivers taken out of the kernel (bare metal).
+NOVM="HYPERVISOR_GUEST PARAVIRT XEN KVM_GUEST HYPERV VIRTIO VMWARE_VMCI VMXNET3 VMWARE_PVSCSI FUSION MISC_RTSX"
 
 kernel_src_checks() {
   local ksrc kcfg
@@ -62,6 +66,11 @@ kernel_src_checks() {
   for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM STACKPROTECTOR; do
     chk "kernel hardening: $o is on" grep -q "^CONFIG_$o=y" "$kcfg"
   done
+  chk "kernel: HZ=1000" grep -q '^CONFIG_HZ=1000$' "$kcfg"
+  for o in $NOVM; do
+    chk "kernel: $o is off (bare metal)" bash -c '! grep -qE "^CONFIG_$1=(y|m)" "$2"' _ "$o" "$kcfg"
+  done
+  chk "kernel: built-in simpledrm console kept (DRM_SIMPLEDRM=y)" grep -q '^CONFIG_DRM_SIMPLEDRM=y' "$kcfg"
   echo "[src] CPU frequency / idle related kernel options (informational; compare with the stable 25.12 kernel if CPUs stick at a low clock)"
   grep -E '^(# )?CONFIG_(CPU_FREQ|CPU_FREQ_DEFAULT_GOV_[A-Z]+|CPU_FREQ_GOV_[A-Z]+|X86_INTEL_PSTATE|X86_PCC_CPUFREQ|X86_ACPI_CPUFREQ|ACPI_CPPC_LIB|ACPI_PROCESSOR|INTEL_IDLE|CPU_IDLE_GOV_[A-Z]+|HZ|NO_HZ[A-Z_]*|HWP_[A-Z_]*|X86_AMD_PSTATE)[= ]' "$kcfg" | sed 's/^/  info  /'
   info "kernel source dir: $ksrc"
@@ -79,6 +88,8 @@ pre)
   for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM; do
     chk "generic config-$KSERIES keeps $o on, x86 does not override" bash -c 'grep -q "^CONFIG_$1=y" target/linux/generic/config-$2 && ! grep -q "CONFIG_$1 is not set" target/linux/x86/config-$2 target/linux/x86/64/config-$2' _ "$o" "$KSERIES"
   done
+  chk "x86/64 config sets HZ_1000" grep -q '^CONFIG_HZ_1000=y' target/linux/x86/64/config-$KSERIES
+  chk "x86/64 config turns guest support off (HYPERVISOR_GUEST)" grep -q '^# CONFIG_HYPERVISOR_GUEST is not set' target/linux/x86/64/config-$KSERIES
   chk "no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config" bash -c '! grep -q "CPUFREQ_ARCH_CUR_FREQ is not set" target/linux/generic/config-$1 target/linux/x86/config-$1 target/linux/x86/64/config-$1' _ "$KSERIES"
   chk "KernelPackage fs-ext4 is defined" grep -q '^define KernelPackage/fs-ext4' package/kernel/linux/modules/fs.mk
   chk "KernelPackage nvme is defined" grep -q '^define KernelPackage/nvme' package/kernel/linux/modules/block.mk
@@ -112,7 +123,7 @@ pre)
     chk "kernel built for x86-64-v3 / Skylake (KCFLAGS)" grep -q '^CONFIG_KERNEL_CFLAGS="-march=x86-64-v3 -mtune=skylake"' .config
     chk "rootfs partition size unchanged (104 MB, keeps nvme0n1p4)" grep -q '^CONFIG_TARGET_ROOTFS_PARTSIZE=104$' .config
     chk "kernel partition size unchanged (16 MB)" grep -q '^CONFIG_TARGET_KERNEL_PARTSIZE=16$' .config
-    for o in PKG_ASLR_PIE_REGULAR PKG_CC_STACKPROTECTOR_REGULAR PKG_FORTIFY_SOURCE_1 PKG_RELRO_FULL KERNEL_CC_STACKPROTECTOR_REGULAR; do
+    for o in PKG_ASLR_PIE_ALL PKG_CC_STACKPROTECTOR_REGULAR PKG_FORTIFY_SOURCE_1 PKG_RELRO_FULL KERNEL_CC_STACKPROTECTOR_REGULAR; do
       chk "hardening on: $o" grep -q "^CONFIG_$o=y" .config
     done
     chk "GRUB timeout 2 s" grep -q '^CONFIG_GRUB_TIMEOUT="2"' .config
@@ -126,6 +137,9 @@ pre)
     chk "plain chrony is NOT selected (chrony-nts replaces it)" bash -c '! grep -q "^CONFIG_PACKAGE_chrony=y" .config'
     for p in dnsmasq dnsmasq-full dnsmasq-dhcpv6 odhcpd-ipv6only; do
       chk "$p is NOT selected (Unbound + odhcpd full, no dnsmasq)" bash -c '! grep -q "^CONFIG_PACKAGE_'"$p"'=y" .config'
+    done
+    for p in $UNUSED; do
+      chk "$p is NOT selected (hardware not present)" bash -c '! grep -q "^CONFIG_PACKAGE_'"$p"'=y" .config'
     done
     chk "vsftpd-tls is NOT selected (conflicts with vsftpd)" bash -c '! grep -q "^CONFIG_PACKAGE_vsftpd-tls=y" .config'
     echo "[pre] dependencies pulled in by the requested packages"
@@ -161,6 +175,9 @@ post)
     chk "manifest has no plain chrony" bash -c '! grep -q "^chrony - " "'"$man"'"'
     chk "manifest has no dnsmasq of any variant" bash -c '! grep -qE "^dnsmasq(-[a-z0-9]+)? - " "'"$man"'"'
     chk "manifest has no odhcpd-ipv6only (full odhcpd instead)" bash -c '! grep -q "^odhcpd-ipv6only - " "'"$man"'"'
+    for p in $UNUSED; do
+      chk "manifest has no $p" bash -c '! grep -q "^'"$p"' - " "'"$man"'"'
+    done
     chk "kernel in manifest is $KMAN" grep -q "^kernel - ${KMAN//./\\.}[~-]" "$man"
     info "kernel: $(grep '^kernel - ' "$man" | head -1)"
   else
