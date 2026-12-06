@@ -60,7 +60,7 @@ kernel_src_checks() {
   chk "kernel: CPUFREQ_ARCH_CUR_FREQ=y (scaling_cur_freq shows the real clock)" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' "$kcfg"
   chk "kernel: Intel igb (i350) enabled" grep -qE '^CONFIG_IGB=(y|m)' "$kcfg"
   for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM STACKPROTECTOR; do
-    chk "kernel: $o is off" grep -q "^# CONFIG_$o is not set" "$kcfg"
+    chk "kernel hardening: $o is on" grep -q "^CONFIG_$o=y" "$kcfg"
   done
   echo "[src] CPU frequency / idle related kernel options (informational; compare with the stable 25.12 kernel if CPUs stick at a low clock)"
   grep -E '^(# )?CONFIG_(CPU_FREQ|CPU_FREQ_DEFAULT_GOV_[A-Z]+|CPU_FREQ_GOV_[A-Z]+|X86_INTEL_PSTATE|X86_PCC_CPUFREQ|X86_ACPI_CPUFREQ|ACPI_CPPC_LIB|ACPI_PROCESSOR|INTEL_IDLE|CPU_IDLE_GOV_[A-Z]+|HZ|NO_HZ[A-Z_]*|HWP_[A-Z_]*|X86_AMD_PSTATE)[= ]' "$kcfg" | sed 's/^/  info  /'
@@ -77,7 +77,7 @@ pre)
   chk "x86/64 default packages include kmod-igb (i350-T4)" grep -q 'kmod-igb' target/linux/x86/image/64.mk
   chk "x86/64 config sets CPUFREQ_ARCH_CUR_FREQ=y" grep -q '^CONFIG_CPUFREQ_ARCH_CUR_FREQ=y' target/linux/x86/64/config-$KSERIES
   for o in HARDENED_USERCOPY FORTIFY_SOURCE SLAB_FREELIST_HARDENED SLAB_FREELIST_RANDOM; do
-    chk "generic config-$KSERIES turns $o off, x86 does not override" bash -c 'grep -q "^# CONFIG_$1 is not set" target/linux/generic/config-$2 && ! grep -q "^CONFIG_$1=" target/linux/x86/config-$2 target/linux/x86/64/config-$2' _ "$o" "$KSERIES"
+    chk "generic config-$KSERIES keeps $o on, x86 does not override" bash -c 'grep -q "^CONFIG_$1=y" target/linux/generic/config-$2 && ! grep -q "CONFIG_$1 is not set" target/linux/x86/config-$2 target/linux/x86/64/config-$2' _ "$o" "$KSERIES"
   done
   chk "no leftover CPUFREQ_ARCH_CUR_FREQ is-not-set in generic/x86 config" bash -c '! grep -q "CPUFREQ_ARCH_CUR_FREQ is not set" target/linux/generic/config-$1 target/linux/x86/config-$1 target/linux/x86/64/config-$1' _ "$KSERIES"
   chk "KernelPackage fs-ext4 is defined" grep -q '^define KernelPackage/fs-ext4' package/kernel/linux/modules/fs.mk
@@ -112,8 +112,8 @@ pre)
     chk "kernel built for x86-64-v3 / Skylake (KCFLAGS)" grep -q '^CONFIG_KERNEL_CFLAGS="-march=x86-64-v3 -mtune=skylake"' .config
     chk "rootfs partition size unchanged (104 MB, keeps nvme0n1p4)" grep -q '^CONFIG_TARGET_ROOTFS_PARTSIZE=104$' .config
     chk "kernel partition size unchanged (16 MB)" grep -q '^CONFIG_TARGET_KERNEL_PARTSIZE=16$' .config
-    for o in PKG_ASLR_PIE_NONE PKG_CC_STACKPROTECTOR_NONE PKG_FORTIFY_SOURCE_NONE PKG_RELRO_NONE KERNEL_CC_STACKPROTECTOR_NONE; do
-      chk "hardening off: $o" grep -q "^CONFIG_$o=y" .config
+    for o in PKG_ASLR_PIE_REGULAR PKG_CC_STACKPROTECTOR_REGULAR PKG_FORTIFY_SOURCE_1 PKG_RELRO_FULL KERNEL_CC_STACKPROTECTOR_REGULAR; do
+      chk "hardening on: $o" grep -q "^CONFIG_$o=y" .config
     done
     chk "GRUB timeout 2 s" grep -q '^CONFIG_GRUB_TIMEOUT="2"' .config
     chk "preinit failsafe wait 1 s" grep -q '^CONFIG_TARGET_PREINIT_TIMEOUT=1$' .config

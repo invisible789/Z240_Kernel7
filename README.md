@@ -11,8 +11,9 @@ port below, merged onto that main. Main's 6.18-only DRM/HDMI/dma-buf module spli
 
 **Performance profile (user's choice):** GRUB `quiet cpufreq.default_governor=performance intel_idle.max_cstate=1 nosmt
 mitigations=off tsc=reliable`, GRUB timeout 2 s, preinit failsafe wait 1 s, userspace `-O2 -march=x86-64-v3 -mtune=skylake`,
-kernel KCFLAGS the same, userspace PIE/stack protector/FORTIFY/RELRO off, kernel stack protector, HARDENED_USERCOPY,
-FORTIFY_SOURCE and SLAB_FREELIST_HARDENED/RANDOM off (in `generic/config-7.4`). With `nosmt` the router has 4 CPUs and igb
+kernel KCFLAGS the same. Hardening stays at OpenWrt defaults because camera/NVR ports are forwarded from WAN: userspace
+PIE, stack protector, FORTIFY_SOURCE and full RELRO; kernel stack protector, HARDENED_USERCOPY, FORTIFY_SOURCE and
+SLAB_FREELIST_HARDENED/RANDOM (check.sh fails the build if any of them is off). With `nosmt` the router has 4 CPUs and igb
 4 queues per port: `/etc/z240-net-tune.sh` must use 4 CPUs.
 
 **QoSmate:** the autorate scripts and service, the tc netem `.dist` tables, `/etc/qosmate.d/qosmate-defaults`,

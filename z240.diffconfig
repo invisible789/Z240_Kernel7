@@ -65,12 +65,5 @@ CONFIG_DEVEL=y
 CONFIG_TARGET_OPTIONS=y
 CONFIG_TARGET_OPTIMIZATION="-O2 -pipe -march=x86-64-v3 -mtune=skylake"
 CONFIG_KERNEL_CFLAGS="-march=x86-64-v3 -mtune=skylake"
-# Hardening off (user's decision, same trade-off as mitigations=off).
-# Userspace: no stack protector, no _FORTIFY_SOURCE, no RELRO, no PIE.
-CONFIG_PKG_ASLR_PIE_NONE=y
-CONFIG_PKG_CC_STACKPROTECTOR_NONE=y
-CONFIG_PKG_FORTIFY_SOURCE_NONE=y
-CONFIG_PKG_RELRO_NONE=y
-# Kernel: no stack protector here; HARDENED_USERCOPY, FORTIFY_SOURCE, SLAB_FREELIST_HARDENED and SLAB_FREELIST_RANDOM are
-# switched off in target/linux/x86/64/config-7.4 by the workflow ("Kernel config" step).
-CONFIG_KERNEL_CC_STACKPROTECTOR_NONE=y
+# Hardening stays at OpenWrt defaults (camera/NVR ports are forwarded from WAN): userspace PIE, stack protector, FORTIFY_SOURCE
+# and full RELRO; kernel stack protector, HARDENED_USERCOPY, FORTIFY_SOURCE, SLAB_FREELIST_HARDENED/RANDOM. check.sh verifies.
