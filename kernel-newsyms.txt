@@ -1,0 +1,20 @@
+# kernel_oldconfig (x86/64 subtarget)
+Maximum number of CPUs (NR_CPUS) [64] (NEW) 
+Warn on W+X mappings at boot (CHECK_WX) [Y/n/?] (NEW) 
+  ROCCET TCP (TCP_CONG_ROCCET) [N/m/y/?] (NEW) 
+    Meta Platforms Network Interface Controller (MPNIC) [N/m/y/?] (NEW) 
+  Nebula-matrix devices (NET_VENDOR_NEBULA_MATRIX) [Y/n/?] (NEW) 
+    Nebula-matrix Ethernet Controller m18110/m18000 support (NBL) [N/m/y/?] (NEW) 
+  Dynamic per-transfer timeout based on message length (I2C_DYNAMIC_TIMEOUT) [N/y/?] (NEW) 
+  HONOR FMI-XX fan monitor (SENSORS_HONOR_FMI) [N/m/y/?] (NEW) 
+Pulsar gaming mouse support (HID_PULSAR) [N/m/y/?] (NEW) 
+  LED Driver for Analog Devices LTC3208 (LEDS_LTC3208) [N/m/y/?] (NEW) 
+    LED hardware-initiated trigger transition support (LEDS_TRIGGERS_HW_CHANGED) [Y/n/?] (NEW) 
+Generic Radix Page Table (GENERIC_PT) [Y/?] (NEW) y
+  IOMMU Page Tables (IOMMU_PT) [Y/?] (NEW) y
+    IOMMU page table for 64-bit AMD IOMMU v1 (IOMMU_PT_AMDV1) [Y/?] (NEW) y
+    IOMMU page table for Intel VT-d Second Stage (IOMMU_PT_VTDSS) [Y/?] (NEW) y
+    IOMMU page table for x86 64-bit, 4/5 levels (IOMMU_PT_X86_64) [Y/?] (NEW) y
+    IOMMU page table for Broadcom BCM2712 (IOMMU_PT_BCM2712) [N/m/y/?] (NEW) 
+Warn for stack frames larger than (FRAME_WARN) [2048] (NEW) 
+# kernel compile (symbols revealed by selected kmods)

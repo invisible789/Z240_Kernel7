@@ -1,0 +1,300 @@
+  AR      drivers/powercap/built-in.a
+  AR      drivers/accel/built-in.a
+  AR      drivers/resctrl/built-in.a
+  AR      drivers/firmware/built-in.a
+  AR      drivers/built-in.a
+  AR      built-in.a
+  AR      built-in-fixup.a
+  COPY    vmlinux.a
+  LD      vmlinux.o
+  MODPOST Module.symvers
+  CC      .vmlinux.export.o
+  CC [M]  fs/nls/nls_cp437.mod.o
+  CC [M]  .module-common.o
+  CC [M]  fs/nls/nls_iso8859-1.mod.o
+  CC [M]  fs/nls/nls_utf8.mod.o
+  CC [M]  fs/nls/nls_ucs2_utils.mod.o
+  CC [M]  fs/fat/fat.mod.o
+  CC [M]  fs/fat/vfat.mod.o
+  CC [M]  fs/smb/common/cifs_md4.mod.o
+  CC [M]  fs/smb/common/smb_compress.mod.o
+  CC [M]  fs/smb/server/ksmbd.mod.o
+  CC [M]  fs/efivarfs/efivarfs.mod.o
+  CC [M]  crypto/geniv.mod.o
+  CC [M]  crypto/seqiv.mod.o
+  CC [M]  crypto/cmac.mod.o
+  CC [M]  crypto/hmac.mod.o
+  CC [M]  crypto/md5.mod.o
+  CC [M]  crypto/sha256.mod.o
+  CC [M]  crypto/sha512.mod.o
+  CC [M]  crypto/sha3.mod.o
+  UPD     include/generated/utsversion.h
+  CC      init/version-timestamp.o
+  CC [M]  crypto/des_generic.mod.o
+  CC [M]  crypto/rng.mod.o
+  CC [M]  crypto/drbg.mod.o
+  CC [M]  crypto/jitterentropy_rng.mod.o
+  CC [M]  lib/crc/crc-ccitt.mod.o
+  KSYMS   .tmp_vmlinux0.kallsyms.S
+  AS      .tmp_vmlinux0.kallsyms.o
+  LD      .tmp_vmlinux1
+  CC [M]  lib/crypto/libdes.mod.o
+  CC [M]  lib/crypto/libmd5.mod.o
+  CC [M]  lib/crypto/libsha512.mod.o
+  CC [M]  lib/crypto/libsha3.mod.o
+  CC [M]  lib/ts_kmp.mod.o
+  CC [M]  lib/ts_bm.mod.o
+  CC [M]  lib/ts_fsm.mod.o
+  CC [M]  lib/asn1_decoder.mod.o
+  CC [M]  lib/oid_registry.mod.o
+  CC [M]  drivers/net/ethernet/intel/igb/igb.mod.o
+  CC [M]  drivers/net/ifb.mod.o
+  CC [M]  drivers/net/veth.mod.o
+  KSYMS   .tmp_vmlinux1.kallsyms.S
+  CC [M]  drivers/net/ppp/ppp_generic.mod.o
+  CC [M]  drivers/net/ppp/ppp_async.mod.o
+  CC [M]  drivers/net/ppp/pppox.mod.o
+  CC [M]  drivers/net/ppp/pppoe.mod.o
+  AS      .tmp_vmlinux1.kallsyms.o
+  CC [M]  drivers/net/slip/slhc.mod.o
+  CC [M]  drivers/i2c/i2c-dev.mod.o
+  CC [M]  net/sched/act_gact.mod.o
+  LD      .tmp_vmlinux2
+  CC [M]  net/sched/act_mirred.mod.o
+  CC [M]  net/sched/act_pedit.mod.o
+  CC [M]  net/sched/act_simple.mod.o
+  CC [M]  net/sched/act_skbedit.mod.o
+  CC [M]  net/sched/act_csum.mod.o
+  CC [M]  net/sched/act_ctinfo.mod.o
+  CC [M]  net/sched/act_skbmod.mod.o
+  CC [M]  net/sched/sch_htb.mod.o
+  CC [M]  net/sched/sch_hfsc.mod.o
+  CC [M]  net/sched/sch_red.mod.o
+  CC [M]  net/sched/sch_gred.mod.o
+  CC [M]  net/sched/sch_ingress.mod.o
+  CC [M]  net/sched/sch_sfq.mod.o
+  CC [M]  net/sched/sch_tbf.mod.o
+  KSYMS   .tmp_vmlinux2.kallsyms.S
+  CC [M]  net/sched/sch_teql.mod.o
+  CC [M]  net/sched/sch_multiq.mod.o
+  CC [M]  net/sched/sch_netem.mod.o
+  AS      .tmp_vmlinux2.kallsyms.o
+  CC [M]  net/sched/sch_ets.mod.o
+  CC [M]  net/sched/sch_codel.mod.o
+  CC [M]  net/sched/sch_cake.mod.o
+  LD      vmlinux.unstripped
+  CC [M]  net/sched/sch_fq.mod.o
+  CC [M]  net/sched/cls_u32.mod.o
+  CC [M]  net/sched/cls_route.mod.o
+  CC [M]  net/sched/cls_fw.mod.o
+  CC [M]  net/sched/cls_basic.mod.o
+  CC [M]  net/sched/cls_flow.mod.o
+  CC [M]  net/sched/cls_matchall.mod.o
+  CC [M]  net/sched/em_cmp.mod.o
+  CC [M]  net/sched/em_nbyte.mod.o
+  CC [M]  net/sched/em_u32.mod.o
+  CC [M]  net/sched/em_meta.mod.o
+  CC [M]  net/sched/em_text.mod.o
+  CC [M]  net/netfilter/nf_conntrack.mod.o
+  CC [M]  net/netfilter/nf_log_syslog.mod.o
+  CC [M]  net/netfilter/nf_nat.mod.o
+  CC [M]  net/netfilter/nf_tables.mod.o
+  CC [M]  net/netfilter/nft_numgen.mod.o
+  CC [M]  net/netfilter/nft_ct.mod.o
+  CC [M]  net/netfilter/nft_flow_offload.mod.o
+  CC [M]  net/netfilter/nft_limit.mod.o
+  CC [M]  net/netfilter/nft_nat.mod.o
+  CC [M]  net/netfilter/nft_quota.mod.o
+  CC [M]  net/netfilter/nft_reject.mod.o
+  CC [M]  net/netfilter/nft_reject_inet.mod.o
+  SYSMAP  System.map
+  CC [M]  net/netfilter/nft_log.mod.o
+  SORTTAB vmlinux.unstripped
+  CC [M]  net/netfilter/nft_masq.mod.o
+  OBJCOPY vmlinux
+  GEN     modules.builtin.modinfo
+  GEN     modules.builtin
+  CC [M]  net/netfilter/nft_redir.mod.o
+  CC [M]  net/netfilter/nft_hash.mod.o
+  CC [M]  net/netfilter/nft_fib.mod.o
+  CC [M]  net/netfilter/nft_fib_inet.mod.o
+  CC      arch/x86/boot/a20.o
+  CC [M]  net/netfilter/nft_chain_nat.mod.o
+  AS      arch/x86/boot/bioscall.o
+  CC      arch/x86/boot/cmdline.o
+  AS      arch/x86/boot/copy.o
+  CC [M]  net/netfilter/nf_flow_table.mod.o
+  HOSTCC  arch/x86/boot/mkcpustr
+  CC [M]  net/netfilter/nf_flow_table_inet.mod.o
+  CC      arch/x86/boot/cpuflags.o
+  CC      arch/x86/boot/cpucheck.o
+  CC      arch/x86/boot/early_serial_console.o
+  CC [M]  net/ipv4/netfilter/nf_defrag_ipv4.mod.o
+  CC      arch/x86/boot/edd.o
+  CC [M]  net/ipv4/netfilter/nf_reject_ipv4.mod.o
+  CC      arch/x86/boot/main.o
+  LDS     arch/x86/boot/compressed/vmlinux.lds
+  AS      arch/x86/boot/compressed/kernel_info.o
+  AS      arch/x86/boot/compressed/head_64.o
+  VOFFSET arch/x86/boot/compressed/../voffset.h
+  CC [M]  net/ipv4/netfilter/nft_reject_ipv4.mod.o
+  CC      arch/x86/boot/compressed/string.o
+  CC      arch/x86/boot/compressed/cmdline.o
+  CC      arch/x86/boot/memory.o
+  CC      arch/x86/boot/pm.o
+  CC      arch/x86/boot/compressed/error.o
+  AS      arch/x86/boot/pmjump.o
+  CC      arch/x86/boot/printf.o
+  CC [M]  net/ipv4/netfilter/nft_fib_ipv4.mod.o
+  OBJCOPY arch/x86/boot/compressed/vmlinux.bin
+  CC [M]  net/ipv6/netfilter/nf_defrag_ipv6.mod.o
+  CC      arch/x86/boot/regs.o
+  CC [M]  net/ipv6/netfilter/nf_reject_ipv6.mod.o
+  HOSTCC  arch/x86/boot/compressed/mkpiggy
+  CC      arch/x86/boot/compressed/cpuflags.o
+  CC      arch/x86/boot/string.o
+  CC      arch/x86/boot/compressed/early_serial_console.o
+  CC [M]  net/ipv6/netfilter/nft_reject_ipv6.mod.o
+  CC [M]  net/ipv6/netfilter/nft_fib_ipv6.mod.o
+  LD [M]  fs/nls/nls_cp437.ko
+  CC      arch/x86/boot/compressed/ident_map_64.o
+  CC      arch/x86/boot/tty.o
+  CC      arch/x86/boot/video.o
+  CC      arch/x86/boot/video-mode.o
+  LD [M]  fs/nls/nls_iso8859-1.ko
+  LD [M]  fs/nls/nls_utf8.ko
+  LD [M]  fs/nls/nls_ucs2_utils.ko
+  LD [M]  fs/fat/fat.ko
+  LD [M]  fs/fat/vfat.ko
+  LD [M]  fs/smb/common/cifs_md4.ko
+  LD [M]  fs/smb/common/smb_compress.ko
+  LD [M]  fs/smb/server/ksmbd.ko
+  LD [M]  fs/efivarfs/efivarfs.ko
+  LD [M]  crypto/geniv.ko
+  LD [M]  crypto/seqiv.ko
+  LD [M]  crypto/cmac.ko
+  LD [M]  crypto/hmac.ko
+  LD [M]  crypto/md5.ko
+  LD [M]  crypto/sha256.ko
+  LD [M]  crypto/sha512.ko
+  LD [M]  crypto/sha3.ko
+  LD [M]  crypto/des_generic.ko
+  CC      arch/x86/boot/version.o
+  LD [M]  crypto/rng.ko
+  LD [M]  crypto/drbg.ko
+  CC      arch/x86/boot/compressed/idt_64.o
+  LD [M]  crypto/jitterentropy_rng.ko
+  LD [M]  lib/crc/crc-ccitt.ko
+  LD [M]  lib/crypto/libdes.ko
+  LD [M]  lib/crypto/libmd5.ko
+  LD [M]  lib/crypto/libsha512.ko
+  LD [M]  lib/crypto/libsha3.ko
+  LD [M]  lib/ts_kmp.ko
+  AS      arch/x86/boot/compressed/idt_handlers_64.o
+  LD [M]  lib/ts_bm.ko
+  LD [M]  lib/ts_fsm.ko
+  LD [M]  lib/asn1_decoder.ko
+  LD [M]  lib/oid_registry.ko
+  LD [M]  drivers/net/ethernet/intel/igb/igb.ko
+  CC      arch/x86/boot/video-vga.o
+  LD [M]  drivers/net/ifb.ko
+  LD [M]  drivers/net/veth.ko
+  LD [M]  drivers/net/ppp/ppp_generic.ko
+  LD [M]  drivers/net/ppp/ppp_async.ko
+  LD [M]  drivers/net/ppp/pppox.ko
+  LD [M]  drivers/net/ppp/pppoe.ko
+  LD [M]  drivers/net/slip/slhc.ko
+  LD [M]  drivers/i2c/i2c-dev.ko
+  LD [M]  net/sched/act_gact.ko
+  LD [M]  net/sched/act_mirred.ko
+  LD [M]  net/sched/act_pedit.ko
+  LD [M]  net/sched/act_simple.ko
+  LD [M]  net/sched/act_skbedit.ko
+  LD [M]  net/sched/act_csum.ko
+  LD [M]  net/sched/act_ctinfo.ko
+  LD [M]  net/sched/act_skbmod.ko
+  LD [M]  net/sched/sch_htb.ko
+  CC      arch/x86/boot/compressed/pgtable_64.o
+  LD [M]  net/sched/sch_hfsc.ko
+  LD [M]  net/sched/sch_red.ko
+  LD [M]  net/sched/sch_gred.ko
+  LD [M]  net/sched/sch_ingress.ko
+  LD [M]  net/sched/sch_sfq.ko
+  LD [M]  net/sched/sch_tbf.ko
+  LD [M]  net/sched/sch_teql.ko
+  LD [M]  net/sched/sch_multiq.ko
+  LD [M]  net/sched/sch_netem.ko
+  LD [M]  net/sched/sch_ets.ko
+  LD [M]  net/sched/sch_codel.ko
+  LD [M]  net/sched/sch_cake.ko
+  LD [M]  net/sched/sch_fq.ko
+  LD [M]  net/sched/cls_u32.ko
+  LD [M]  net/sched/cls_route.ko
+  LD [M]  net/sched/cls_fw.ko
+  LD [M]  net/sched/cls_basic.ko
+  LD [M]  net/sched/cls_flow.ko
+  CC      arch/x86/boot/video-vesa.o
+  LD [M]  net/sched/cls_matchall.ko
+  LD [M]  net/sched/em_cmp.ko
+  LD [M]  net/sched/em_nbyte.ko
+  LD [M]  net/sched/em_u32.ko
+  LD [M]  net/sched/em_meta.ko
+  LD [M]  net/sched/em_text.ko
+  LD [M]  net/netfilter/nf_conntrack.ko
+  LD [M]  net/netfilter/nf_log_syslog.ko
+  LD [M]  net/netfilter/nf_nat.ko
+  LD [M]  net/netfilter/nf_tables.ko
+  LD [M]  net/netfilter/nft_numgen.ko
+  LD [M]  net/netfilter/nft_ct.ko
+  LD [M]  net/netfilter/nft_flow_offload.ko
+  LD [M]  net/netfilter/nft_limit.ko
+  LD [M]  net/netfilter/nft_nat.ko
+  LD [M]  net/netfilter/nft_quota.ko
+  LD [M]  net/netfilter/nft_reject.ko
+  LD [M]  net/netfilter/nft_reject_inet.ko
+  CC      arch/x86/boot/compressed/acpi.o
+  LD [M]  net/netfilter/nft_log.ko
+  LD [M]  net/netfilter/nft_masq.ko
+  LD [M]  net/netfilter/nft_redir.ko
+  LD [M]  net/netfilter/nft_hash.ko
+  LD [M]  net/netfilter/nft_fib.ko
+  LD [M]  net/netfilter/nft_fib_inet.ko
+  LD [M]  net/netfilter/nft_chain_nat.ko
+  LD [M]  net/netfilter/nf_flow_table.ko
+  LD [M]  net/netfilter/nf_flow_table_inet.ko
+  LD [M]  net/ipv4/netfilter/nf_defrag_ipv4.ko
+  LD [M]  net/ipv4/netfilter/nf_reject_ipv4.ko
+  LD [M]  net/ipv4/netfilter/nft_reject_ipv4.ko
+  LD [M]  net/ipv4/netfilter/nft_fib_ipv4.ko
+  LD [M]  net/ipv6/netfilter/nf_defrag_ipv6.ko
+  LD [M]  net/ipv6/netfilter/nf_reject_ipv6.ko
+  LD [M]  net/ipv6/netfilter/nft_reject_ipv6.ko
+  LD [M]  net/ipv6/netfilter/nft_fib_ipv6.ko
+  CC      arch/x86/boot/compressed/efi.o
+  CC      arch/x86/boot/video-bios.o
+  CC      arch/x86/boot/compressed/misc.o
+  CPUSTR  arch/x86/boot/cpustr.h
+  XZKERN  arch/x86/boot/compressed/vmlinux.bin.xz
+  CC      arch/x86/boot/cpu.o
+  MKPIGGY arch/x86/boot/compressed/piggy.S
+  AS      arch/x86/boot/compressed/piggy.o
+  LD      arch/x86/boot/compressed/vmlinux
+  ZOFFSET arch/x86/boot/zoffset.h
+  OBJCOPY arch/x86/boot/vmlinux.bin
+  AS      arch/x86/boot/header.o
+  LD      arch/x86/boot/setup.elf
+  OBJCOPY arch/x86/boot/setup.bin
+  BUILD   arch/x86/boot/bzImage
+Kernel: arch/x86/boot/bzImage is ready  (#0)
+make[4]: Leaving directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6'
+# If .config did not change, use the previous timestamp to avoid package rebuilds
+cmp -s /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config.modules.save && mv /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config.modules.save /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config; cp -fpR /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.config.modules.save
+touch /home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-7.4-rc6/.modules
+make -C image compile TARGET_BUILD=
+make[4]: Entering directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/target/linux/x86/image'
+make[4]: Nothing to be done for 'compile'.
+make[4]: Leaving directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/target/linux/x86/image'
+make[3]: Leaving directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/target/linux/x86'
+make[2]: Leaving directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt/target/linux'
+time: target/linux/compile#2468.49#343.19#725.14
+make[1]: Leaving directory '/home/runner/work/Z240_Kernel7/Z240_Kernel7/openwrt'

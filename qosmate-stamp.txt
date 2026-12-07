@@ -1,0 +1,29 @@
+backend|1.9.0|release
+frontend|1.9.0|release
+qosmate backend_reg.md5:
+0396094c9a77a7635e2d3fae492919e4  /etc/init.d/qosmate
+b559922dfe47cf72270dc0e647508488  /etc/qosmate.sh
+831a2f2d4d5a9b4ac97242b97d7a7069  /etc/qosmate.d/qosmate-defaults
+9d22c9d50fc4a604ece1555ca65be542  /etc/qosmate-autorate.sh
+72dea0fde1ea7ec2ba72c5872569a332  /etc/qosmate-autorate-tc.sh
+be05a2f413e45263a2eb2a82e20f4ba9  /etc/init.d/qosmate-autorate
+32d5f0b1f04cacd4cee8402dcec2771c  /usr/lib/tc/experimental.dist
+626e11ff9046fcbc8dc802083fd8ccfa  /usr/lib/tc/normal.dist
+0f60726d6593bbef51fa35ef429ddd2c  /usr/lib/tc/normmix20-64.dist
+1fe892ea38e4372e1cd7f960d35afba4  /usr/lib/tc/pareto.dist
+86e236e55c533976f302f1498a2da3b5  /usr/lib/tc/paretonormal.dist
+luci-app-qosmate frontend_reg.md5:
+f0ed6180fe7e85ffe5390f159d4706cf  /usr/share/luci/menu.d/luci-app-qosmate.json
+299399b2b8f7b65bef652469f478c809  /usr/share/rpcd/acl.d/luci-app-qosmate.json
+b8e09affa4c13f5392724b6a4e82f5e0  /usr/libexec/rpcd/luci.qosmate
+38a2d13916ad698f16b831f427d1672b  /usr/libexec/rpcd/luci.qosmate_stats
+932461e0f6dd4264d94a77264d5ea069  /www/luci-static/resources/view/qosmate/settings.js
+2eb57a82b512614b5bcfeb34a53f2e43  /www/luci-static/resources/view/qosmate/hfsc.js
+442d198659ed9ad951af03409272a676  /www/luci-static/resources/view/qosmate/cake.js
+f16cf91781182900c1fc2831186c4663  /www/luci-static/resources/view/qosmate/advanced.js
+625276926f3af41365ad58ec79d98c8b  /www/luci-static/resources/view/qosmate/rules.js
+2ac64489631b24c17db1d76e05a79496  /www/luci-static/resources/view/qosmate/ratelimits.js
+c80e38cf0eaee9e4d1a5734e3d9cdd50  /www/luci-static/resources/view/qosmate/connections.js
+f7fbded58a4722b1d2758ddfebf27cec  /www/luci-static/resources/view/qosmate/custom_rules.js
+506983a24c635eb0142e3bc243cce65b  /www/luci-static/resources/view/qosmate/ipsets.js
+a6013d3b6b30f15f57fbd293e9b095f0  /www/luci-static/resources/view/qosmate/statistics.js
