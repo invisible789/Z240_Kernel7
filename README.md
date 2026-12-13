@@ -1,13 +1,25 @@
-# Branch 7.4_Rc_Releases: Linux 7.4-rc6 experiment
+# Branch 7.4_Rc_Releases: Linux 7.4-rc7 experiment
 
 **Release candidate kernel. Not for the production router.** Test only from a spare drive; the 7.3.7 build on `main` is
 the one to run. Logs go to `ci-logs-74rc-dry` / `ci-logs-74rc-build`, the image artifact is `z240-openwrt-linux74rc-x86-64`.
 
-**Base (2026-12-07):** OpenWrt main `de933ffecbf4f8be32bcc78d5e26170c1317245a`. `patches/openwrt-de933ff-linux-7.4-rc6.patch`
-holds everything on top of it: the 7.3.7 support (Julius `kernel-7.3-generic-next` 7ba7e13f + 7.3.7 refresh) and the 7.4
-port below, merged onto that main. The full 7.4 patch stack applies to `v7.4-rc6` (0 failures, 15 with fuzz <= 2);
-main ea42d87..de933ff touched no file the patch touches (62 commits: qualcommax CPR4, realtek, odhcpd in ujail as an
-unprivileged user, dnsmasq mktemp, ubus ACL reload).
+**Base (2026-12-14):** OpenWrt main `c3911edfb70a827f6bd136573628031ef2217b5d` (2026-12-13, "openssl: update to 3.5.10").
+`patches/openwrt-c3911ed-linux-7.4-rc7.patch` holds everything on top of it: the 7.3.7 support (Julius
+`kernel-7.3-generic-next` 7ba7e13f + 7.3.7 refresh) and the 7.4 port below. Feeds follow their heads at build time.
+
+**rc7 rebuild (2026-12-14), why:** security fixes on main since `de933ff`: busybox 1.38.0-r7 (udhcpc CVE-2026-88833,
+tar CVE-2026-108119, nslookup, awk), dropbear 2026.95 (CVE-2026-146431) plus the root `authorized_keys` permission check,
+openssl 3.5.10 (3 CVEs), libcap 2.78 (CVE-2026-4878); from the packages feed unbound 1.26.3 (11 CVEs) and expat 2.8.5
+(2 CVEs). `check.sh post` fails the build if any of these is older in the manifest. Also on main: GRUB boots the disk the
+firmware booted (`8dda3e5`), netifd/procd/ubox/odhcp6c/uci/ucode/util-linux updates.
+- **Moving the patch from `de933ff` to `c3911ed`:** replayed with two conflicts, both outside 7.4, both resolved to main:
+  `package/kernel/mac80211/ath.mk` (main dropped the kmod-ath dependency of ath11k) and `hack-6.18/204-module_strip`
+  (main dropped its dead modpost hunks). The new patch applies cleanly to `c3911ed`.
+- **Mirrored from main's 6.18 configs into 7.4:** x86/64 `CONFIG_ACPI_EC=y` (`92fb906`), generic
+  `CONFIG_MTD_SPLIT_EROFS_ROOT=y`, `# CONFIG_MEDIATEK_GE_SOC_PHY is not set`, `# CONFIG_VIDEO_SUN6I_MIPI_CSI2 is not set`.
+  Main's 6.18 dma-buf hack changes (`34a0e8e`, `86802f0`, `0affa4b`: selftests, lockdep, SW_SYNC) are not carried to 7.4.
+- **Kernel:** `kernel-7.4` at `-rc7`; the full 7.4 patch stack applies to `v7.4-rc7` (0 failures, 15 with fuzz <= 2, the
+  same 15 as on rc6), so no patch was dropped or refreshed.
 
 **rc6 build changes (2026-12-07):** kernel `HZ_1000` (was 100: 2 ms NAPI time slice instead of 20 ms); no guest support in
 the kernel (Xen, KVM guest, paravirt ops, Hyper-V, VMware, virtio) and no Fusion MPT / Realtek card readers (bare metal);

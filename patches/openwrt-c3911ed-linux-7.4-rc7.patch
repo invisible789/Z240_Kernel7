@@ -1,5 +1,5 @@
 diff --git a/include/image.mk b/include/image.mk
-index 28e18ca318f386d9b9389090b4fb299ce61b7b8c..ec5e0f8cdc07b1855577a58308918dd2db0877e9 100644
+index 3ab4e5e7aee5e47466ff4e5c99ef50429279bad3..780008092a200be2ce25fc2f3db04050f9a36153 100644
 --- a/include/image.mk
 +++ b/include/image.mk
 @@ -199,7 +199,7 @@ DTC_WARN_FLAGS := \
@@ -12,7 +12,7 @@ index 28e18ca318f386d9b9389090b4fb299ce61b7b8c..ec5e0f8cdc07b1855577a58308918dd2
  
  DTC_FLAGS += $(DTC_WARN_FLAGS)
 diff --git a/include/kernel.mk b/include/kernel.mk
-index 0149cf1b6406216007899fb95e173021e9c54bb5..282eac4c9997e8f92ad323f5d07823102ef437c6 100644
+index 1568e7d4768ddc96ed44b219863e539442ea65de..ebba461ae2f35473ce429fe57b4e66614fa32b03 100644
 --- a/include/kernel.mk
 +++ b/include/kernel.mk
 @@ -208,6 +208,12 @@ define KernelPackage/depends
@@ -37,52 +37,6 @@ index 0149cf1b6406216007899fb95e173021e9c54bb5..282eac4c9997e8f92ad323f5d0782310
      PKGFLAGS:=$(PKGFLAGS)
      $(call KernelPackage/$(1))
      $(call KernelPackage/$(1)/$(BOARD))
-diff --git a/package/base-files/files/etc/init.d/boot b/package/base-files/files/etc/init.d/boot
-index b86ae1c1f12429bef004d569455b098ffb60eda9..ec52b495b4a0564f72bf6651ee42a096747dde37 100755
---- a/package/base-files/files/etc/init.d/boot
-+++ b/package/base-files/files/etc/init.d/boot
-@@ -21,7 +21,6 @@ uci_apply_defaults() {
- 
- boot() {
- 	[ -f /proc/mounts ] || /sbin/mount_root
--	[ -f /proc/jffs2_bbc ] && echo "S" > /proc/jffs2_bbc
- 
- 	mkdir -p /var/lock
- 	chmod 1777 /var/lock
-diff --git a/package/kernel/gpio-button-hotplug/Makefile b/package/kernel/gpio-button-hotplug/Makefile
-index e2402a739cd7135437d14f35f1a896a59ec86849..c2caec4df0b5c36ae23da593d1bee253596b2418 100644
---- a/package/kernel/gpio-button-hotplug/Makefile
-+++ b/package/kernel/gpio-button-hotplug/Makefile
-@@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
- include $(INCLUDE_DIR)/kernel.mk
- 
- PKG_NAME:=gpio-button-hotplug
--PKG_RELEASE:=7
-+PKG_RELEASE:=8
- PKG_LICENSE:=GPL-2.0
- 
- include $(INCLUDE_DIR)/package.mk
-diff --git a/package/kernel/gpio-button-hotplug/src/gpio-button-hotplug.c b/package/kernel/gpio-button-hotplug/src/gpio-button-hotplug.c
-index e519bf8a31d90f2e5d1c0cdfe90cfae3b7622eac..420ec5b0be5935e52ceca76a3197eea50fe0ba11 100644
---- a/package/kernel/gpio-button-hotplug/src/gpio-button-hotplug.c
-+++ b/package/kernel/gpio-button-hotplug/src/gpio-button-hotplug.c
-@@ -15,7 +15,6 @@
-  */
- 
- #include <linux/module.h>
--#include <linux/version.h>
- #include <linux/kmod.h>
- 
- #include <linux/workqueue.h>
-@@ -495,7 +494,7 @@ static int gpio_keys_button_probe(struct platform_device *pdev,
- 			goto out;
- 		}
- 
--#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0) || IS_ENABLED(CONFIG_GPIOLIB_LEGACY)
-+#if IS_ENABLED(CONFIG_GPIOLIB_LEGACY)
- 		if (gpio_is_valid(button->gpio)) {
- 			/* legacy platform data... but is it the lookup table? */
- 			bdata->gpiod = devm_gpiod_get_index(dev, desc, i,
 diff --git a/package/kernel/linux/modules/block.mk b/package/kernel/linux/modules/block.mk
 index eeab8a60749eaa737802a7bc2e047df7c42b7cb7..4f10f862fd338682e9c2349e2fc6225a42adcf94 100644
 --- a/package/kernel/linux/modules/block.mk
@@ -344,7 +298,7 @@ index 3d25538bcf5dd90b0c69d85d18d6aee0c4b562b8..e130db9119f211ccdf1b6d44f0d7a2f1
  
  define KernelPackage/mux-core/description
 diff --git a/package/kernel/linux/modules/netdevices.mk b/package/kernel/linux/modules/netdevices.mk
-index 0e6d77f9e2710211a7314ac45209e8070b806874..0dd19c0f34fcd809054ab107f9e4e860593ab434 100644
+index ba1f059e129b9103056682118cede73dc965588c..488496244177e7bd9daed5a540f1292749511e78 100644
 --- a/package/kernel/linux/modules/netdevices.mk
 +++ b/package/kernel/linux/modules/netdevices.mk
 @@ -204,10 +204,11 @@ define KernelPackage/libphy
@@ -496,7 +450,7 @@ index 77652efe6371e8e7af7cb8b95091f2c923c8b622..a16244a5222954e5f0d8cc9f0e68a787
  	+IPV6:kmod-udptunnel6
  endef
 diff --git a/package/kernel/linux/modules/other.mk b/package/kernel/linux/modules/other.mk
-index d7e4a62c618da5c2ff51e1105475366e2436d94f..c6473e73a3c43b061c4ba0cd1887c71b4c50c98d 100644
+index d9c7141140fee7d363b222b889040fa2f4e36fde..5763ab41b4314879007880f2fe650a79a92b9795 100644
 --- a/package/kernel/linux/modules/other.mk
 +++ b/package/kernel/linux/modules/other.mk
 @@ -102,7 +102,8 @@ define KernelPackage/eeprom-at24
@@ -520,7 +474,7 @@ index d7e4a62c618da5c2ff51e1105475366e2436d94f..c6473e73a3c43b061c4ba0cd1887c71b
  endef
  
 diff --git a/package/kernel/linux/modules/sound.mk b/package/kernel/linux/modules/sound.mk
-index 7a4418cad70ad31f542d41c8ee900104e05ce3d5..e76ebc9ff21f0b2867d6868a3079d636ee30914f 100644
+index 8884b17d56c03031cc7fa1efdec640b7194729e7..2c3b16f5b15e595fe5c214fa4e47a287604ad0bd 100644
 --- a/package/kernel/linux/modules/sound.mk
 +++ b/package/kernel/linux/modules/sound.mk
 @@ -547,7 +547,7 @@ define KernelPackage/sound-hda-codec-cirrus
@@ -569,7 +523,7 @@ index 7e76325d0b5a82d74f88eae05d93a9cc4030bb9d..5e877ec82242d964610e97d586a12fa0
  
  define KernelPackage/usb-cdns3/description
 diff --git a/package/kernel/linux/modules/video.mk b/package/kernel/linux/modules/video.mk
-index f489630fea4e6ebd8d39811827aeb48b99c5e8dd..205209bf3ed010d5dda33bfce76445ed67b99bdc 100644
+index b4fe0b821d6a820ada91e18270b5f8fd54e18ab3..4587b298eb76d0bd01ea15de66b1d6d8d9b1a8bd 100644
 --- a/package/kernel/linux/modules/video.mk
 +++ b/package/kernel/linux/modules/video.mk
 @@ -52,7 +52,8 @@ endef
@@ -663,28 +617,6 @@ index f489630fea4e6ebd8d39811827aeb48b99c5e8dd..205209bf3ed010d5dda33bfce76445ed
    KCONFIG:=CONFIG_DRM_XEN_FRONTEND
    FILES:= \
  	$(LINUX_DIR)/drivers/xen/xen-front-pgdir-shbuf.ko \
-diff --git a/package/kernel/mac80211/ath.mk b/package/kernel/mac80211/ath.mk
-index 8f4153e7651b24d05268a87115cf30b1e718cfe5..043cc72c7f000072ad42b98760bce1463f2c17f1 100644
---- a/package/kernel/mac80211/ath.mk
-+++ b/package/kernel/mac80211/ath.mk
-@@ -317,7 +317,7 @@ define KernelPackage/ath11k
-   TITLE:=Qualcomm 802.11ax wireless chipset support (common code)
-   URL:=https://wireless.wiki.kernel.org/en/users/drivers/ath11k
-   DEPENDS+= +kmod-ath +@DRIVER_11AC_SUPPORT +@DRIVER_11AX_SUPPORT \
--  +kmod-crypto-michael-mic +ATH11K_THERMAL:kmod-hwmon-core \
-+  +ATH11K_THERMAL:kmod-hwmon-core \
-   +ATH11K_THERMAL:kmod-thermal +kmod-qcom-qmi-helpers
-   FILES:=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath11k/ath11k.ko
- endef
-@@ -369,7 +369,7 @@ define KernelPackage/ath12k
-   TITLE:=Qualcomm 802.11be wireless chipset support
-   URL:=https://wireless.wiki.kernel.org/en/users/drivers/ath12k
-   DEPENDS+= @PCI_SUPPORT +kmod-ath +@DRIVER_11AC_SUPPORT +@DRIVER_11AX_SUPPORT \
--  +kmod-crypto-michael-mic +kmod-qrtr-mhi \
-+  +kmod-qrtr-mhi \
-   +kmod-qcom-qmi-helpers +@DRIVER_11BE_SUPPORT \
-   +ATH12K_THERMAL:kmod-hwmon-core +ATH12K_THERMAL:kmod-thermal
-   FILES:= \
 diff --git a/package/kernel/mac80211/patches/brcm/814-b43-only-use-gpio-0-1-for-led.patch b/package/kernel/mac80211/patches/brcm/814-b43-only-use-gpio-0-1-for-led.patch
 index b669d8cc81ac5f96be930f0a7614526e4e9f0d25..92325b097dfcbbb51b410835643e5a8c94545e71 100644
 --- a/package/kernel/mac80211/patches/brcm/814-b43-only-use-gpio-0-1-for-led.patch
@@ -1056,46 +988,6 @@ index 0000000000000000000000000000000000000000..ca446250f2aa5ea725c19d0666aa51e3
 + 
 + LDADD = $(top_builddir)/src/lib/libatm.la
 + 
-diff --git a/target/linux/ath79/files/arch/mips/include/asm/fw/myloader/myloader.h b/target/linux/ath79/files/arch/mips/include/asm/fw/myloader/myloader.h
-deleted file mode 100644
-index 8a99d566d715e9c99a10d77105cbc211ba738894..0000000000000000000000000000000000000000
---- a/target/linux/ath79/files/arch/mips/include/asm/fw/myloader/myloader.h
-+++ /dev/null
-@@ -1,34 +0,0 @@
--/*
-- *  Compex's MyLoader specific definitions
-- *
-- *  Copyright (C) 2006-2008 Gabor Juhos <juhosg@openwrt.org>
-- *
-- *  This program is free software; you can redistribute it and/or modify it
-- *  under the terms of the GNU General Public License version 2 as published
-- *  by the Free Software Foundation.
-- *
-- */
--
--#ifndef _ASM_MIPS_FW_MYLOADER_H
--#define _ASM_MIPS_FW_MYLOADER_H
--
--#include <linux/myloader.h>
--
--struct myloader_info {
--	uint32_t	vid;
--	uint32_t	did;
--	uint32_t	svid;
--	uint32_t	sdid;
--	uint8_t		macs[MYLO_ETHADDR_COUNT][6];
--};
--
--#ifdef CONFIG_MYLOADER
--extern struct myloader_info *myloader_get_info(void) __init;
--#else
--static inline struct myloader_info *myloader_get_info(void)
--{
--	return NULL;
--}
--#endif /* CONFIG_MYLOADER */
--
--#endif /* _ASM_MIPS_FW_MYLOADER_H */
 diff --git a/target/linux/generic/backport-6.18/010-v6.19-nvmem-layouts-u-boot-env-add-optional-env-size-property.patch b/target/linux/generic/backport-6.18/010-v6.19-nvmem-layouts-u-boot-env-add-optional-env-size-property.patch
 index 207161a40d019dd3330202bac41e98f021881758..1628c8f17784d952a8a230f90bc5810741b5acbe 100644
 --- a/target/linux/generic/backport-6.18/010-v6.19-nvmem-layouts-u-boot-env-add-optional-env-size-property.patch
@@ -1117,7 +1009,7 @@ index 4aac6430f2d1196e50b01bfc71f29c33498c9e36..265209331df23f275122e2900245f1aa
  Date: Thu, 29 Jan 2026 00:48:36 +0100
  Subject: [PATCH] mtd: physmap-core: Prioritize ofparts for OF probe
 diff --git a/target/linux/generic/backport-6.18/502-v7.3-smb-server-fix-signing-multi-iov-response.patch b/target/linux/generic/backport-6.18/502-v7.3-smb-server-fix-signing-multi-iov-response.patch
-index 3aa5e2f0f2d0232dfc7d661ca4376de46bcc6a18..3c6a857e2a180d02cac558bece8895cdf49588b0 100644
+index 28b2091c41156828f60d55862b449df08cf77b09..a435c89886b1474a7738c0490bfa085de26ba6c7 100644
 --- a/target/linux/generic/backport-6.18/502-v7.3-smb-server-fix-signing-multi-iov-response.patch
 +++ b/target/linux/generic/backport-6.18/502-v7.3-smb-server-fix-signing-multi-iov-response.patch
 @@ -1,4 +1,4 @@
@@ -6590,18 +6482,6 @@ index 0000000000000000000000000000000000000000..7c508c3931be9a3a13c2625e760ad1d5
 + 		pw_budget = regulator_get_unclaimed_power_budget(supply);
 + 		if (!pw_budget)
 + 			/* Do nothing if no power budget */
-diff --git a/target/linux/generic/config-6.18 b/target/linux/generic/config-6.18
-index eef919a2a942c2978493a322788a70580c41203a..832a6f83f7090ffb997482b3641ff5e3a5671ff6 100644
---- a/target/linux/generic/config-6.18
-+++ b/target/linux/generic/config-6.18
-@@ -4180,7 +4180,6 @@ CONFIG_MTD_MAP_BANK_WIDTH_4=y
- # CONFIG_MTD_MCHP23K256 is not set
- # CONFIG_MTD_MCHP48L640 is not set
- # CONFIG_MTD_MTDRAM is not set
--# CONFIG_MTD_MYLOADER_PARTS is not set
- # CONFIG_MTD_NAND_AMS_DELTA is not set
- # CONFIG_MTD_NAND_ARASAN is not set
- # CONFIG_MTD_NAND_ATMEL is not set
 diff --git a/target/linux/generic/config-7.3 b/target/linux/generic/config-7.3
 new file mode 100644
 index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d45d9823c3
@@ -15037,10 +14917,10 @@ index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d4
 +# CONFIG_ZSWAP is not set
 diff --git a/target/linux/generic/config-7.4 b/target/linux/generic/config-7.4
 new file mode 100644
-index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d45d9823c3
+index 0000000000000000000000000000000000000000..01fbc270a00e338e37384fd564925492562d87c2
 --- /dev/null
 +++ b/target/linux/generic/config-7.4
-@@ -0,0 +1,8427 @@
+@@ -0,0 +1,8430 @@
 +# CONFIG_104_QUAD_8 is not set
 +CONFIG_32BIT=y
 +# CONFIG_6LOWPAN is not set
@@ -18715,6 +18595,7 @@ index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d4
 +# CONFIG_MD_BITMAP_FILE is not set
 +# CONFIG_MD_LLBITMAP is not set
 +# CONFIG_MEDIATEK_GE_PHY is not set
++# CONFIG_MEDIATEK_GE_SOC_PHY is not set
 +# CONFIG_MEDIATEK_MT6577_AUXADC is not set
 +# CONFIG_MEDIA_ALTERA_CI is not set
 +# CONFIG_MEDIA_ANALOG_TV_SUPPORT is not set
@@ -19237,6 +19118,7 @@ index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d4
 +# CONFIG_MTD_SPLIT_BCM_WFI_FW is not set
 +# CONFIG_MTD_SPLIT_BRNIMAGE_FW is not set
 +# CONFIG_MTD_SPLIT_ELF_FW is not set
++CONFIG_MTD_SPLIT_EROFS_ROOT=y
 +# CONFIG_MTD_SPLIT_EVA_FW is not set
 +# CONFIG_MTD_SPLIT_FIRMWARE is not set
 +CONFIG_MTD_SPLIT_FIRMWARE_NAME="firmware"
@@ -23207,6 +23089,7 @@ index 0000000000000000000000000000000000000000..e595c64ea591891dbe990960360221d4
 +# CONFIG_VIDEO_ST_MIPID02 is not set
 +# CONFIG_VIDEO_SUN4I_CSI is not set
 +# CONFIG_VIDEO_SUN6I_CSI is not set
++# CONFIG_VIDEO_SUN6I_MIPI_CSI2 is not set
 +# CONFIG_VIDEO_SUN8I_A83T_MIPI_CSI2 is not set
 +# CONFIG_VIDEO_SUN8I_DEINTERLACE is not set
 +# CONFIG_VIDEO_SUN8I_ROTATE is not set
@@ -23489,378 +23372,6 @@ index dd0871213862412797a8ada645f48e95de4d2092..dfae38270c1e1907f0027559da5689eb
  CONFIG_RUSTC_LLVM_VERSION=.*
  CONFIG_RUSTC_SUPPORTS_.*=.*
  CONFIG_RUSTC_VERSION=.*
-diff --git a/target/linux/generic/files/arch/mips/fw/myloader/Makefile b/target/linux/generic/files/arch/mips/fw/myloader/Makefile
-deleted file mode 100644
-index 34acfd01cc0abae0eeae67ea91582efe64ecc9bf..0000000000000000000000000000000000000000
---- a/target/linux/generic/files/arch/mips/fw/myloader/Makefile
-+++ /dev/null
-@@ -1,5 +0,0 @@
--#
--# Makefile for the Compex's MyLoader support on MIPS architecture
--#
--
--lib-y += myloader.o
-diff --git a/target/linux/generic/files/arch/mips/fw/myloader/myloader.c b/target/linux/generic/files/arch/mips/fw/myloader/myloader.c
-deleted file mode 100644
-index a26f9ad3fdbf169aab259f1e6c5f7fa6a3c7dc0c..0000000000000000000000000000000000000000
---- a/target/linux/generic/files/arch/mips/fw/myloader/myloader.c
-+++ /dev/null
-@@ -1,63 +0,0 @@
--/*
-- *  Compex's MyLoader specific prom routines
-- *
-- *  Copyright (C) 2007-2008 Gabor Juhos <juhosg@openwrt.org>
-- *
-- *  This program is free software; you can redistribute it and/or modify it
-- *  under the terms of the GNU General Public License version 2 as published
-- *  by the Free Software Foundation.
-- *
-- */
--
--#include <linux/kernel.h>
--#include <linux/init.h>
--#include <linux/types.h>
--#include <linux/string.h>
--
--#include <asm/addrspace.h>
--#include <asm/fw/myloader/myloader.h>
--
--#define SYS_PARAMS_ADDR		KSEG1ADDR(0x80000800)
--#define BOARD_PARAMS_ADDR	KSEG1ADDR(0x80000A00)
--#define PART_TABLE_ADDR		KSEG1ADDR(0x80000C00)
--#define BOOT_PARAMS_ADDR	KSEG1ADDR(0x80000E00)
--
--static struct myloader_info myloader_info __initdata;
--static int myloader_found __initdata;
--
--struct myloader_info * __init myloader_get_info(void)
--{
--	struct mylo_system_params *sysp;
--	struct mylo_board_params *boardp;
--	struct mylo_partition_table *parts;
--
--	if (myloader_found)
--		return &myloader_info;
--
--	sysp = (struct mylo_system_params *)(SYS_PARAMS_ADDR);
--	boardp = (struct mylo_board_params *)(BOARD_PARAMS_ADDR);
--	parts = (struct mylo_partition_table *)(PART_TABLE_ADDR);
--
--	printk(KERN_DEBUG "MyLoader: sysp=%08x, boardp=%08x, parts=%08x\n",
--		sysp->magic, boardp->magic, parts->magic);
--
--	/* Check for some magic numbers */
--	if (sysp->magic != MYLO_MAGIC_SYS_PARAMS ||
--	    boardp->magic != MYLO_MAGIC_BOARD_PARAMS ||
--	    le32_to_cpu(parts->magic) != MYLO_MAGIC_PARTITIONS)
--		return NULL;
--
--	printk(KERN_DEBUG "MyLoader: id=%04x:%04x, sub_id=%04x:%04x\n",
--		sysp->vid, sysp->did, sysp->svid, sysp->sdid);
--
--	myloader_info.vid = sysp->vid;
--	myloader_info.did = sysp->did;
--	myloader_info.svid = sysp->svid;
--	myloader_info.sdid = sysp->sdid;
--
--	memcpy(myloader_info.macs, boardp->addr, sizeof(myloader_info.macs));
--
--	myloader_found = 1;
--
--	return &myloader_info;
--}
-diff --git a/target/linux/generic/files/drivers/mtd/mtdsplit/mtdsplit_lzma.c b/target/linux/generic/files/drivers/mtd/mtdsplit/mtdsplit_lzma.c
-index 71e01ac7ea4e23cb870005859d1e9111bd427c62..41974c7a4b5aceb759f6e9703251da50367a4fd3 100644
---- a/target/linux/generic/files/drivers/mtd/mtdsplit/mtdsplit_lzma.c
-+++ b/target/linux/generic/files/drivers/mtd/mtdsplit/mtdsplit_lzma.c
-@@ -14,13 +14,7 @@
- #include <linux/mtd/mtd.h>
- #include <linux/mtd/partitions.h>
- #include <linux/of.h>
--#include <linux/version.h>
--
--#if LINUX_VERSION_CODE < KERNEL_VERSION(6,12,0)
--#include <asm/unaligned.h>
--#else
- #include <linux/unaligned.h>
--#endif
- 
- #include "mtdsplit.h"
- 
-diff --git a/target/linux/generic/files/drivers/platform/mikrotik/rb_hardconfig.c b/target/linux/generic/files/drivers/platform/mikrotik/rb_hardconfig.c
-index 2173c16c641dd6d359711802086db0ee76e2d28a..c52362fad4fdc202b9fc29af8937118b07adc800 100644
---- a/target/linux/generic/files/drivers/platform/mikrotik/rb_hardconfig.c
-+++ b/target/linux/generic/files/drivers/platform/mikrotik/rb_hardconfig.c
-@@ -36,7 +36,6 @@
- #include <linux/mtd/mtd.h>
- #include <linux/sysfs.h>
- #include <linux/lzo.h>
--#include <linux/version.h>
- 
- #include "rb_hardconfig.h"
- #include "routerboot.h"
-@@ -342,15 +341,9 @@ static ssize_t hc_tag_show_hwoptions(const u8 *pld, u16 pld_len, char *buf)
- 	return out - buf;
- }
- 
--#if LINUX_VERSION_CODE < KERNEL_VERSION(6,18,0)
--static ssize_t hc_wlan_data_bin_read(struct file *filp, struct kobject *kobj,
--				     struct bin_attribute *attr, char *buf,
--				     loff_t off, size_t count);
--#else
- static ssize_t hc_wlan_data_bin_read(struct file *filp, struct kobject *kobj,
- 				     const struct bin_attribute *attr, char *buf,
- 				     loff_t off, size_t count);
--#endif
- 
- static struct hc_wlan_attr {
- 	const u16 erd_tag_id;
-@@ -658,15 +651,9 @@ static ssize_t hc_attr_show(struct kobject *kobj, struct kobj_attribute *attr,
-  * at boot time to load wlan caldata), this makes it possible to save memory for
-  * the system.
-  */
--#if LINUX_VERSION_CODE < KERNEL_VERSION(6,18,0)
--static ssize_t hc_wlan_data_bin_read(struct file *filp, struct kobject *kobj,
--				     struct bin_attribute *attr, char *buf,
--				     loff_t off, size_t count)
--#else
- static ssize_t hc_wlan_data_bin_read(struct file *filp, struct kobject *kobj,
- 				     const struct bin_attribute *attr, char *buf,
- 				     loff_t off, size_t count)
--#endif
- {
- 	struct hc_wlan_attr *hc_wattr;
- 	size_t outlen;
-diff --git a/target/linux/generic/files/include/linux/myloader.h b/target/linux/generic/files/include/linux/myloader.h
-deleted file mode 100644
-index d89e415fba6cae436d422db72b24141bbb8d08b4..0000000000000000000000000000000000000000
---- a/target/linux/generic/files/include/linux/myloader.h
-+++ /dev/null
-@@ -1,121 +0,0 @@
--/*
-- *  Compex's MyLoader specific definitions
-- *
-- *  Copyright (C) 2006-2008 Gabor Juhos <juhosg@openwrt.org>
-- *
-- *  This program is free software; you can redistribute it and/or modify it
-- *  under the terms of the GNU General Public License version 2 as published
-- *  by the Free Software Foundation.
-- *
-- */
--
--#ifndef _MYLOADER_H_
--#define _MYLOADER_H_
--
--/* Myloader specific magic numbers */
--#define MYLO_MAGIC_SYS_PARAMS	0x20021107
--#define MYLO_MAGIC_PARTITIONS	0x20021103
--#define MYLO_MAGIC_BOARD_PARAMS	0x20021103
--
--/* Vendor ID's (seems to be same as the PCI vendor ID's) */
--#define VENID_COMPEX		0x11F6
--
--/* Devices based on the ADM5120 */
--#define DEVID_COMPEX_NP27G	0x0078
--#define DEVID_COMPEX_NP28G	0x044C
--#define DEVID_COMPEX_NP28GHS	0x044E
--#define DEVID_COMPEX_WP54Gv1C	0x0514
--#define DEVID_COMPEX_WP54G	0x0515
--#define DEVID_COMPEX_WP54AG	0x0546
--#define DEVID_COMPEX_WPP54AG	0x0550
--#define DEVID_COMPEX_WPP54G	0x0555
--
--/* Devices based on the Atheros AR2317 */
--#define DEVID_COMPEX_NP25G	0x05E6
--#define DEVID_COMPEX_WPE53G	0x05DC
--
--/* Devices based on the Atheros AR71xx */
--#define DEVID_COMPEX_WP543	0x0640
--#define DEVID_COMPEX_WPE72	0x0672
--
--/* Devices based on the IXP422 */
--#define DEVID_COMPEX_WP18	0x047E
--#define DEVID_COMPEX_NP18A	0x0489
--
--/* Other devices */
--#define DEVID_COMPEX_NP26G8M	0x03E8
--#define DEVID_COMPEX_NP26G16M	0x03E9
--
--struct mylo_partition {
--	uint16_t	flags;	/* partition flags */
--	uint16_t	type;	/* type of the partition */
--	uint32_t	addr;	/* relative address of the partition from the
--				   flash start */
--	uint32_t	size;	/* size of the partition in bytes */
--	uint32_t	param;	/* if this is the active partition, the
--				   MyLoader load code to this address */
--};
--
--#define PARTITION_FLAG_ACTIVE	0x8000 /* this is the active partition,
--					* MyLoader loads firmware from here */
--#define PARTITION_FLAG_ISRAM	0x2000 /* FIXME: this is a RAM partition? */
--#define PARTIIION_FLAG_RAMLOAD	0x1000 /* FIXME: load this partition into the RAM? */
--#define PARTITION_FLAG_PRELOAD	0x0800 /* the partition data preloaded to RAM
--					* before decompression */
--#define PARTITION_FLAG_LZMA	0x0100 /* partition data compressed by LZMA */
--#define PARTITION_FLAG_HAVEHDR  0x0002 /* the partition data have a header */
--
--#define PARTITION_TYPE_FREE	0
--#define PARTITION_TYPE_USED	1
--
--#define MYLO_MAX_PARTITIONS	8	/* maximum number of partitions in the
--					   partition table */
--
--struct mylo_partition_table {
--	uint32_t	magic;		/* must be MYLO_MAGIC_PARTITIONS */
--	uint32_t	res0;		/* unknown/unused */
--	uint32_t	res1;		/* unknown/unused */
--	uint32_t 	res2;		/* unknown/unused */
--	struct mylo_partition partitions[MYLO_MAX_PARTITIONS];
--};
--
--struct mylo_partition_header {
--	uint32_t	len;		/* length of the partition data */
--	uint32_t	crc;		/* CRC value of the partition data */
--};
--
--struct mylo_system_params {
--	uint32_t	magic;		/* must be MYLO_MAGIC_SYS_PARAMS */
--	uint32_t	res0;
--	uint32_t	res1;
--	uint32_t	mylo_ver;
--	uint16_t	vid;		/* Vendor ID */
--	uint16_t	did;		/* Device ID */
--	uint16_t	svid;		/* Sub Vendor ID */
--	uint16_t	sdid;		/* Sub Device ID */
--	uint32_t	rev;		/* device revision */
--	uint32_t	fwhi;
--	uint32_t	fwlo;
--	uint32_t	tftp_addr;
--	uint32_t	prog_start;
--	uint32_t	flash_size;	/* size of boot FLASH in bytes */
--	uint32_t	dram_size;	/* size of onboard RAM in bytes */
--};
--
--struct mylo_eth_addr {
--	uint8_t	mac[6];
--	uint8_t	csum[2];
--};
--
--#define MYLO_ETHADDR_COUNT	8	/* maximum number of ethernet address
--					   in the board parameters */
--
--struct mylo_board_params {
--	uint32_t	magic;	/* must be MYLO_MAGIC_BOARD_PARAMS */
--	uint32_t	res0;
--	uint32_t	res1;
--	uint32_t	res2;
--	struct mylo_eth_addr addr[MYLO_ETHADDR_COUNT];
--};
--
--#endif /* _MYLOADER_H_*/
-diff --git a/target/linux/generic/hack-6.18/204-module_strip.patch b/target/linux/generic/hack-6.18/204-module_strip.patch
-index 2d40ca587121b5692d2e8e0519892397adbeb223..58a7b42a692fe9cb63dea6e92415e8aa8330368a 100644
---- a/target/linux/generic/hack-6.18/204-module_strip.patch
-+++ b/target/linux/generic/hack-6.18/204-module_strip.patch
-@@ -9,8 +9,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
-  include/linux/moduleparam.h | 15 ++++++++++++---
-  init/Kconfig                |  7 +++++++
-  kernel/module.c             |  5 ++++-
-- scripts/mod/modpost.c       | 12 ++++++++++++
-- 5 files changed, 43 insertions(+), 9 deletions(-)
-+ scripts/mod/Makefile        |  3 +++
-+ scripts/mod/modpost.c       |  2 ++
-+ 6 files changed, 36 insertions(+), 9 deletions(-)
- 
- --- a/include/linux/module.h
- +++ b/include/linux/module.h
-@@ -128,68 +129,28 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
-  
-  	err = check_modinfo_livepatch(mod, info);
-  	if (err)
----- a/scripts/mod/modpost.c
--+++ b/scripts/mod/modpost.c
--@@ -1619,7 +1619,9 @@ static void read_symbols(const char *mod
-- 		symname = remove_dot(info.strtab + sym->st_name);
-- 
-- 		handle_symbol(mod, &info, sym, symname);
--+#ifndef CONFIG_MODULE_STRIPPED
-- 		handle_moddevtable(mod, &info, sym, symname);
--+#endif
-- 	}
-+--- a/scripts/mod/Makefile
-++++ b/scripts/mod/Makefile
-+@@ -6,6 +6,9 @@ always-y		+= empty.o
-  
-- 	check_sec_ref(mod, &info);
--@@ -1841,7 +1843,9 @@ static void add_header(struct buffer *b,
-- 	buf_printf(b, "#include <linux/export-internal.h>\n");
-- 	buf_printf(b, "#include <linux/compiler.h>\n");
-- 	buf_printf(b, "\n");
--+#ifndef CONFIG_MODULE_STRIPPED
-- 	buf_printf(b, "MODULE_INFO(name, KBUILD_MODNAME);\n");
--+#endif
-- 	buf_printf(b, "\n");
-- 	buf_printf(b, "__visible struct module __this_module\n");
-- 	buf_printf(b, "__section(\".gnu.linkonce.this_module\") = {\n");
--@@ -1855,11 +1859,13 @@ static void add_header(struct buffer *b,
-- 	buf_printf(b, "\t.arch = MODULE_ARCH_INIT,\n");
-- 	buf_printf(b, "};\n");
-- 
--+#ifndef CONFIG_MODULE_STRIPPED
-- 	if (!external_module)
-- 		buf_printf(b, "\nMODULE_INFO(intree, \"Y\");\n");
-+ modpost-objs	:= modpost.o file2alias.o sumversion.o symsearch.o
-  
-- 	if (strstarts(mod->name, "drivers/staging"))
-- 		buf_printf(b, "\nMODULE_INFO(staging, \"Y\");\n");
--+#endif
-++# MODULE_STRIPPED empties MODULE_DESCRIPTION(), so do not warn about it
-++HOSTCFLAGS_modpost.o += $(if $(CONFIG_MODULE_STRIPPED),-DMODPOST_MODINFO_STRIPPED)
-++
-+ devicetable-offsets-file := devicetable-offsets.h
-  
-- 	if (strstarts(mod->name, "tools/testing"))
-- 		buf_printf(b, "\nMODULE_INFO(test, \"Y\");\n");
--@@ -2013,11 +2019,13 @@ static void add_depends(struct buffer *b
-+ $(obj)/$(devicetable-offsets-file): $(obj)/devicetable-offsets.s FORCE
-+--- a/scripts/mod/modpost.c
-++++ b/scripts/mod/modpost.c
-+@@ -1611,8 +1611,10 @@ static void read_symbols(const char *mod
-+ 			add_namespace(&mod->imported_namespaces, namespace);
-+ 		}
-  
-- static void add_srcversion(struct buffer *b, struct module *mod)
-- {
--+#ifndef CONFIG_MODULE_STRIPPED
-- 	if (mod->srcversion[0]) {
-- 		buf_printf(b, "\n");
-- 		buf_printf(b, "MODULE_INFO(srcversion, \"%s\");\n",
-- 			   mod->srcversion);
-- 	}
-++#ifndef MODPOST_MODINFO_STRIPPED
-+ 		if (!get_modinfo(&info, "description"))
-+ 			warn("missing MODULE_DESCRIPTION() in %s\n", modname);
- +#endif
-- }
-- 
-- static void write_buf(struct buffer *b, const char *fname)
--@@ -2118,12 +2126,14 @@ static void write_mod_c_file(struct modu
-- 	add_extended_versions(&buf, mod);
-- 	add_depends(&buf, mod);
-- 
--+#ifndef CONFIG_MODULE_STRIPPED
-- 	buf_printf(&buf, "\n");
-- 	list_for_each_entry_safe(alias, next, &mod->aliases, node) {
-- 		buf_printf(&buf, "MODULE_ALIAS(\"%s\");\n", alias->str);
-- 		list_del(&alias->node);
-- 		free(alias);
-  	}
--+#endif
-- 
-- 	add_srcversion(&buf, mod);
-  
-+ 	for (sym = info.symtab_start; sym < info.symtab_stop; sym++) {
 diff --git a/target/linux/generic/hack-7.3/200-tools_portability.patch b/target/linux/generic/hack-7.3/200-tools_portability.patch
 new file mode 100644
 index 0000000000000000000000000000000000000000..4076c1dd6e41287bcdbe5f02205a6b913464a2b2
@@ -45236,256 +44747,12 @@ index 0000000000000000000000000000000000000000..d4bac4e7d12bd75465cf6456791b5291
 +LINUX_KERNEL_HASH-7.3.7 = c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d
 diff --git a/target/linux/generic/kernel-7.4 b/target/linux/generic/kernel-7.4
 new file mode 100644
-index 0000000000000000000000000000000000000000..374ab430c80a384cd5c355fa3f6fe714717dd1bd
+index 0000000000000000000000000000000000000000..5b244eff3c797a00d14d09fd1826ac75a250befa
 --- /dev/null
 +++ b/target/linux/generic/kernel-7.4
 @@ -0,0 +1,2 @@
-+LINUX_VERSION-7.4 = -rc6
-+LINUX_KERNEL_HASH-7.4-rc6 = 0000000000000000000000000000000000000000000000000000000000000000
-diff --git a/target/linux/generic/pending-6.18/430-mtd-add-myloader-partition-parser.patch b/target/linux/generic/pending-6.18/430-mtd-add-myloader-partition-parser.patch
-deleted file mode 100644
-index a6b1c613f3784ee81945bc45ab145fecb202b8b6..0000000000000000000000000000000000000000
---- a/target/linux/generic/pending-6.18/430-mtd-add-myloader-partition-parser.patch
-+++ /dev/null
-@@ -1,216 +0,0 @@
--From: Florian Fainelli <f.fainelli@gmail.com>
--Subject: Add myloader partition table parser
--
--[john@phozen.org: shoud be upstreamable]
--
--lede-commit: d8bf22859b51faa09d22c056fe221a45d2f7a3b8
--Signed-off-by: Florian Fainelli <f.fainelli@gmail.com>
--[adjust for kernel 5.4, add myloader.c to patch]
--Signed-off-by: Adrian Schmutzler <freifunk@adrianschmutzler.de>
--
----- a/drivers/mtd/parsers/Kconfig
--+++ b/drivers/mtd/parsers/Kconfig
--@@ -62,6 +62,22 @@ config MTD_CMDLINE_PARTS
-- 
-- 	  If unsure, say 'N'.
-- 
--+config MTD_MYLOADER_PARTS
--+	tristate "MyLoader partition parsing"
--+	depends on ADM5120 || ATH79
--+	help
--+	  MyLoader is a bootloader which allows the user to define partitions
--+	  in flash devices, by putting a table in the second erase block
--+	  on the device, similar to a partition table. This table gives the
--+	  offsets and lengths of the user defined partitions.
--+
--+	  If you need code which can detect and parse these tables, and
--+	  register MTD 'partitions' corresponding to each image detected,
--+	  enable this option.
--+
--+	  You will still need the parsing functions to be called by the driver
--+	  for your particular device. It won't happen automatically.
--+
-- config MTD_OF_PARTS
-- 	tristate "OpenFirmware (device tree) partitioning parser"
-- 	default y
----- a/drivers/mtd/parsers/Makefile
--+++ b/drivers/mtd/parsers/Makefile
--@@ -3,6 +3,7 @@ obj-$(CONFIG_MTD_BCM47XX_PARTS)		+= bcm4
-- obj-$(CONFIG_MTD_BCM63XX_PARTS)		+= bcm63xxpart.o
-- obj-$(CONFIG_MTD_BRCM_U_BOOT)		+= brcm_u-boot.o
-- obj-$(CONFIG_MTD_CMDLINE_PARTS)		+= cmdlinepart.o
--+obj-$(CONFIG_MTD_MYLOADER_PARTS)		+= myloader.o
-- obj-$(CONFIG_MTD_OF_PARTS)		+= ofpart.o
-- ofpart-y				+= ofpart_core.o
-- ofpart-$(CONFIG_MTD_OF_PARTS_BCM4908)	+= ofpart_bcm4908.o
----- /dev/null
--+++ b/drivers/mtd/parsers/myloader.c
--@@ -0,0 +1,168 @@
--+/*
--+ *  Parse MyLoader-style flash partition tables and produce a Linux partition
--+ *  array to match.
--+ *
--+ *  Copyright (C) 2007-2009 Gabor Juhos <juhosg@openwrt.org>
--+ *
--+ *  This file was based on drivers/mtd/redboot.c
--+ *  Author: Red Hat, Inc. - David Woodhouse <dwmw2@cambridge.redhat.com>
--+ *
--+ *  This program is free software; you can redistribute it and/or modify it
--+ *  under the terms of the GNU General Public License version 2 as published
--+ *  by the Free Software Foundation.
--+ */
--+
--+#include <linux/kernel.h>
--+#include <linux/module.h>
--+#include <linux/version.h>
--+#include <linux/slab.h>
--+#include <linux/init.h>
--+#include <linux/vmalloc.h>
--+#include <linux/mtd/mtd.h>
--+#include <linux/mtd/partitions.h>
--+#include <linux/byteorder/generic.h>
--+#include <linux/myloader.h>
--+
--+#define BLOCK_LEN_MIN		0x10000
--+#define PART_NAME_LEN		32
--+
--+struct part_data {
--+	struct mylo_partition_table	tab;
--+	char names[MYLO_MAX_PARTITIONS][PART_NAME_LEN];
--+};
--+
--+static int myloader_parse_partitions(struct mtd_info *master,
--+				     const struct mtd_partition **pparts,
--+				     struct mtd_part_parser_data *data)
--+{
--+	struct part_data *buf;
--+	struct mylo_partition_table *tab;
--+	struct mylo_partition *part;
--+	struct mtd_partition *mtd_parts;
--+	struct mtd_partition *mtd_part;
--+	int num_parts;
--+	int ret, i;
--+	size_t retlen;
--+	char *names;
--+	unsigned long offset;
--+	unsigned long blocklen;
--+
--+	buf = vmalloc(sizeof(*buf));
--+	if (!buf) {
--+		return -ENOMEM;
--+		goto out;
--+	}
--+	tab = &buf->tab;
--+
--+	blocklen = master->erasesize;
--+	if (blocklen < BLOCK_LEN_MIN)
--+		blocklen = BLOCK_LEN_MIN;
--+
--+	offset = blocklen;
--+
--+	/* Find the partition table */
--+	for (i = 0; i < 4; i++, offset += blocklen) {
--+		printk(KERN_DEBUG "%s: searching for MyLoader partition table"
--+				" at offset 0x%lx\n", master->name, offset);
--+
--+		ret = mtd_read(master, offset, sizeof(*buf), &retlen,
--+			       (void *)buf);
--+		if (ret)
--+			goto out_free_buf;
--+
--+		if (retlen != sizeof(*buf)) {
--+			ret = -EIO;
--+			goto out_free_buf;
--+		}
--+
--+		/* Check for Partition Table magic number */
--+		if (tab->magic == le32_to_cpu(MYLO_MAGIC_PARTITIONS))
--+			break;
--+
--+	}
--+
--+	if (tab->magic != le32_to_cpu(MYLO_MAGIC_PARTITIONS)) {
--+		printk(KERN_DEBUG "%s: no MyLoader partition table found\n",
--+			master->name);
--+		ret = 0;
--+		goto out_free_buf;
--+	}
--+
--+	/* The MyLoader and the Partition Table is always present */
--+	num_parts = 2;
--+
--+	/* Detect number of used partitions */
--+	for (i = 0; i < MYLO_MAX_PARTITIONS; i++) {
--+		part = &tab->partitions[i];
--+
--+		if (le16_to_cpu(part->type) == PARTITION_TYPE_FREE)
--+			continue;
--+
--+		num_parts++;
--+	}
--+
--+	mtd_parts = kzalloc(size_add(size_mul(num_parts, sizeof(*mtd_part)),
--+				    size_mul(num_parts, PART_NAME_LEN)), GFP_KERNEL);
--+
--+	if (!mtd_parts) {
--+		ret = -ENOMEM;
--+		goto out_free_buf;
--+	}
--+
--+	mtd_part = mtd_parts;
--+	names = (char *)&mtd_parts[num_parts];
--+
--+	strscpy_pad(names, "myloader", PART_NAME_LEN);
--+	mtd_part->name = names;
--+	mtd_part->offset = 0;
--+	mtd_part->size = offset;
--+	mtd_part->mask_flags = MTD_WRITEABLE;
--+	mtd_part++;
--+	names += PART_NAME_LEN;
--+
--+	strscpy_pad(names, "partition_table", PART_NAME_LEN);
--+	mtd_part->name = names;
--+	mtd_part->offset = offset;
--+	mtd_part->size = blocklen;
--+	mtd_part->mask_flags = MTD_WRITEABLE;
--+	mtd_part++;
--+	names += PART_NAME_LEN;
--+
--+	for (i = 0; i < MYLO_MAX_PARTITIONS; i++) {
--+		part = &tab->partitions[i];
--+
--+		if (le16_to_cpu(part->type) == PARTITION_TYPE_FREE)
--+			continue;
--+
--+		if ((buf->names[i][0]) && (buf->names[i][0] != '\xff'))
--+			strscpy_pad(names, buf->names[i], PART_NAME_LEN);
--+		else
--+			snprintf(names, PART_NAME_LEN, "partition%d", i);
--+
--+		mtd_part->offset = le32_to_cpu(part->addr);
--+		mtd_part->size = le32_to_cpu(part->size);
--+		mtd_part->name = names;
--+		mtd_part++;
--+		names += PART_NAME_LEN;
--+	}
--+
--+	*pparts = mtd_parts;
--+	ret = num_parts;
--+
--+ out_free_buf:
--+	vfree(buf);
--+ out:
--+	return ret;
--+}
--+
--+static struct mtd_part_parser myloader_mtd_parser = {
--+	.owner		= THIS_MODULE,
--+	.parse_fn	= myloader_parse_partitions,
--+	.name		= "MyLoader",
--+};
--+
--+module_mtd_part_parser(myloader_mtd_parser);
--+
--+MODULE_AUTHOR("Gabor Juhos <juhosg@openwrt.org>");
--+MODULE_DESCRIPTION("Parsing code for MyLoader partition tables");
--+MODULE_LICENSE("GPL v2");
-diff --git a/target/linux/generic/pending-6.18/435-mtd-add-routerbootpart-parser-config.patch b/target/linux/generic/pending-6.18/435-mtd-add-routerbootpart-parser-config.patch
-index d516e1dc78d631e12e9f6ad1d80ceca25a7cc409..645d8360467abba528b6e0a84b7bdefb2c7ef818 100644
---- a/target/linux/generic/pending-6.18/435-mtd-add-routerbootpart-parser-config.patch
-+++ b/target/linux/generic/pending-6.18/435-mtd-add-routerbootpart-parser-config.patch
-@@ -16,7 +16,7 @@ Signed-off-by: Thibaut VARÈNE <hacks@slashdirt.org>
- 
- --- a/drivers/mtd/parsers/Kconfig
- +++ b/drivers/mtd/parsers/Kconfig
--@@ -231,3 +231,12 @@ config MTD_SERCOMM_PARTS
-+@@ -215,3 +215,12 @@ config MTD_SERCOMM_PARTS
-  	  partition map. This partition table contains real partition
-  	  offsets, which may differ from device to device depending on the
-  	  number and location of bad blocks on NAND.
-@@ -31,7 +31,7 @@ Signed-off-by: Thibaut VARÈNE <hacks@slashdirt.org>
- +	 formatted DTS.
- --- a/drivers/mtd/parsers/Makefile
- +++ b/drivers/mtd/parsers/Makefile
--@@ -16,3 +16,4 @@ obj-$(CONFIG_MTD_SERCOMM_PARTS)		+= scpa
-+@@ -15,3 +15,4 @@ obj-$(CONFIG_MTD_SERCOMM_PARTS)		+= scpa
-  obj-$(CONFIG_MTD_SHARPSL_PARTS)		+= sharpslpart.o
-  obj-$(CONFIG_MTD_REDBOOT_PARTS)		+= redboot.o
-  obj-$(CONFIG_MTD_QCOMSMEM_PARTS)	+= qcomsmempart.o
++LINUX_VERSION-7.4 = -rc7
++LINUX_KERNEL_HASH-7.4-rc7 = 0000000000000000000000000000000000000000000000000000000000000000
 diff --git a/target/linux/generic/pending-6.18/830-06-remoteproc-qcom-wcss-sec-stop-the-rproc-before-removing-subdevs.patch b/target/linux/generic/pending-6.18/830-06-remoteproc-qcom-wcss-sec-stop-the-rproc-before-removing-subdevs.patch
 new file mode 100644
 index 0000000000000000000000000000000000000000..999cd6ebf2c89cc881effc1747cacdec69bf9e8d
@@ -135181,10 +134448,10 @@ index 0000000000000000000000000000000000000000..b8fa52a0b313b7eda4d97ed4f6368d42
 +CONFIG_ZONE_DMA32=y
 diff --git a/target/linux/x86/64/config-7.4 b/target/linux/x86/64/config-7.4
 new file mode 100644
-index 0000000000000000000000000000000000000000..bde0c5c99c7c8c7c04797b2b763bf0220e841b07
+index 0000000000000000000000000000000000000000..54af7a1350aa0a6786fd24750c2ee314b2d5df07
 --- /dev/null
 +++ b/target/linux/x86/64/config-7.4
-@@ -0,0 +1,489 @@
+@@ -0,0 +1,490 @@
 +CONFIG_64BIT=y
 +CONFIG_ACPI=y
 +CONFIG_ACPI_AC=y
@@ -135199,6 +134466,7 @@ index 0000000000000000000000000000000000000000..bde0c5c99c7c8c7c04797b2b763bf022
 +# CONFIG_ACPI_DEBUGGER is not set
 +# CONFIG_ACPI_DOCK is not set
 +# CONFIG_ACPI_DPTF is not set
++CONFIG_ACPI_EC=y
 +# CONFIG_ACPI_EC_DEBUGFS is not set
 +CONFIG_ACPI_FAN=y
 +# CONFIG_ACPI_FFH is not set

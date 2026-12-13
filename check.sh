@@ -10,8 +10,8 @@ DIR="${2:?usage: check.sh pre|src|post <openwrt-dir>}"
 cd "$DIR" || { echo "no such dir: $DIR"; exit 2; }
 
 KSERIES=7.4
-KVER=7.4-rc6     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
-KSRCVER=7.4.0-rc6   # VERSION.PATCHLEVEL.SUBLEVEL+EXTRAVERSION of the kernel source Makefile
+KVER=7.4-rc7     # OpenWrt LINUX_VERSION; must match target/linux/generic/kernel-7.4 from patches/
+KSRCVER=7.4.0-rc7   # VERSION.PATCHLEVEL.SUBLEVEL+EXTRAVERSION of the kernel source Makefile
 KREL=$KVER          # uname -r and /lib/modules/<KREL>: OpenWrt builds with KERNELRELEASE=$(LINUX_VERSION)
 KMAN=${KVER/-rc/_rc}   # version of the kernel package in the manifest (apk wants _rcN)
 case $KVER in *-rc*) KSUFFIX=-${KVER#*-} ;; *) KSUFFIX=.${KVER##*.} ;; esac
@@ -179,6 +179,10 @@ post)
       chk "manifest has no $p" bash -c '! grep -q "^'"$p"' - " "'"$man"'"'
     done
     chk "kernel in manifest is $KMAN" grep -q "^kernel - ${KMAN//./\\.}[~-]" "$man"
+    # security fixes that made this rebuild (2026-12-14): each package at least at the fixed release
+    for pv in unbound-daemon=1.26.3 busybox=1.38.0-r7 dropbear=2026.95 libopenssl3=3.5.10 libexpat=2.8.5 libcap=2.78; do
+      chk "manifest ${pv%%=*} >= ${pv#*=}" bash -c 'v=$(sed -n "s/^$1 - //p" "$3" | head -1); [ -n "$v" ] && [ "$(printf "%s\n%s\n" "$2" "$v" | sort -V | head -1)" = "$2" ]' _ "${pv%%=*}" "${pv#*=}" "$man"
+    done
     info "kernel: $(grep '^kernel - ' "$man" | head -1)"
   else
     bad "no manifest file found"
