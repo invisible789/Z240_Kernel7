@@ -1,0 +1,34 @@
+backend|1.10.0|release
+frontend|1.10.0|release
+backend_count|15
+qosmate backend_reg.md5:
+94e15d741b09d8ee510ea3afd7c9b262  /etc/init.d/qosmate
+7bbcf6583e861f39cba0c954e721279b  /usr/lib/qosmate/qosmate.sh
+cd079841cddeac425020af92e9e6a4db  /usr/share/qosmate/qosmate-defaults
+2a6c42f431668759835bc13305f18dc5  /usr/lib/qosmate/qosmate-autorate.sh
+7901ddca46f7c4be75e65929a1e91b11  /usr/lib/qosmate/qosmate-autorate-tc.sh
+c72d27519e09bfe78dbc81e7f4c7b140  /etc/init.d/qosmate-autorate
+d48d9fb33fe9df619cd74e9f750e37bf  /usr/lib/qosmate/qosmate-lib-tc.sh
+832b5728a4d9b3dcf8f6f28e6d97a9f0  /usr/lib/qosmate/qosmate-lib-hfsc-hybrid.sh
+261772652a11feb324fa7ed771f81b67  /usr/lib/qosmate/qosmate-lib-cake.sh
+7d069d3edb013007ace6eb138c2f4ccd  /usr/lib/qosmate/qosmate-lib-htb.sh
+32d5f0b1f04cacd4cee8402dcec2771c  /usr/lib/tc/experimental.dist
+626e11ff9046fcbc8dc802083fd8ccfa  /usr/lib/tc/normal.dist
+0f60726d6593bbef51fa35ef429ddd2c  /usr/lib/tc/normmix20-64.dist
+1fe892ea38e4372e1cd7f960d35afba4  /usr/lib/tc/pareto.dist
+86e236e55c533976f302f1498a2da3b5  /usr/lib/tc/paretonormal.dist
+luci-app-qosmate frontend_reg.md5:
+f0ed6180fe7e85ffe5390f159d4706cf  /usr/share/luci/menu.d/luci-app-qosmate.json
+cebc973257eac4a5b2147a5d626bb663  /usr/share/rpcd/acl.d/luci-app-qosmate.json
+b8e09affa4c13f5392724b6a4e82f5e0  /usr/libexec/rpcd/luci.qosmate
+38a2d13916ad698f16b831f427d1672b  /usr/libexec/rpcd/luci.qosmate_stats
+ad36a017d480beb252810f92a245d366  /www/luci-static/resources/view/qosmate/settings.js
+2eb57a82b512614b5bcfeb34a53f2e43  /www/luci-static/resources/view/qosmate/hfsc.js
+48c85432c1e2407dbf93c41dde7e1825  /www/luci-static/resources/view/qosmate/cake.js
+f16cf91781182900c1fc2831186c4663  /www/luci-static/resources/view/qosmate/advanced.js
+a1539e8710d7c6f3cb31ab5f0fdf21e4  /www/luci-static/resources/view/qosmate/rules.js
+61e055dc3a5252bb89a9875bc26d9f81  /www/luci-static/resources/view/qosmate/ratelimits.js
+c80e38cf0eaee9e4d1a5734e3d9cdd50  /www/luci-static/resources/view/qosmate/connections.js
+f7fbded58a4722b1d2758ddfebf27cec  /www/luci-static/resources/view/qosmate/custom_rules.js
+b8ff1d9f9fe034118565f976b25cf30d  /www/luci-static/resources/view/qosmate/ipsets.js
+18fa289f2b72893b6bfa34bd51a5c3ea  /www/luci-static/resources/view/qosmate/statistics.js
