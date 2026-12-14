@@ -45,12 +45,18 @@ libraries to `/usr/lib/qosmate/` and the defaults to `/usr/share/qosmate/qosmate
 `/etc/qosmate.sh` install is dropped. The workflow stops on an older tag (pre-v1.10.0 layout). `check.sh post` checks the
 new paths and that no legacy `/etc/qosmate*.sh` or `/etc/qosmate.d/qosmate-defaults` is in the image.
 
-**Before flashing over a QoSmate v1.9.0 install with "keep settings":** `/etc/sysupgrade.conf` on the router lists QoSmate's
-program files (`/etc/qosmate.sh`, `/etc/init.d/qosmate`, `/etc/qosmate.d`, the autorate scripts, `luci.qosmate_stats`,
-`/usr/lib/tc/`). Kept, they would be restored over the image's v1.10.0 files (old init script and old registries). Remove
-those lines first and list only the user data (`/etc/qosmate.d/custom_rules.nft`, `/etc/qosmate.d/inline_dscptag.nft`;
-`/etc/config/qosmate` is kept anyway), and set `qosmate.advanced.PRESERVE_CONFIG_FILES=0` so QoSmate does not add its
-program files back at every start.
+**After a "keep settings" flash: `/etc/uci-defaults/95-qosmate-registry`** (ported from E8450_Kernel7 `6e7af05`). A backup
+can hold QoSmate program files (v1.9.0's `preserve_config_files` listed `/etc/qosmate.sh`, `/etc/init.d/qosmate`, the
+hotplug script and `/etc/qosmate.d` in `/etc/sysupgrade.conf`; the autorate scripts, `luci.qosmate_stats` and `/usr/lib/tc/`
+were added by hand). On first boot, before rpcd and QoSmate start, the script: puts back the image's version of every
+QoSmate program file that a restored copy changed or that is missing; deletes the old `/etc` layout files; removes every
+QoSmate program path from `sysupgrade.conf` and lists `/etc/qosmate.d/custom_rules.nft` and `inline_dscptag.nft` instead;
+sets `qosmate.advanced.PRESERVE_CONFIG_FILES=0` so QoSmate's start does not add them back; and rewrites both `*_reg.md5`
+registries for the files now in place. The x86 image is ext4 (no `/rom`, no overlay: a restore overwrites files in place),
+so the build ships a pristine copy of every QoSmate program file under `/usr/share/qosmate/image/` and the script reads the
+file lists from, and restores from, that copy. Tested in a chroot of the packaged files with the Z240's real
+`sysupgrade.conf` and a v1.9.0 backup restored over it (old init and autorate files put back, `/etc` layout removed, custom
+rules kept, both registries OK with 15 + 14 files, a second run changes nothing, a missing library is put back).
 
 Changes against the 7.3 patch set, first checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
 - **dropped, already in 7.4-rc5 (12):** backport `735` `786-02` `791` `802-01..03` `894-01..03` `946` `967-35b`, pending `796`

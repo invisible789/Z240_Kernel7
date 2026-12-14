@@ -1,0 +1,88 @@
+#!/bin/sh
+# Z240_Kernel7: first boot after a flash. Ported from E8450_Kernel7 6e7af05 (pkgfiles/qosmate/95-qosmate-registry).
+# uci-defaults run after preinit has restored the backup of a keep-settings flash, and before rpcd (12) and
+# qosmate (99) start. This does what the qosmate updater does after an install, against the files this image ships:
+#
+#  1. A backup can hold qosmate program files: qosmate's own preserve_config_files put them into
+#     /etc/sysupgrade.conf (v1.9.0: /etc/qosmate.sh, /etc/init.d/qosmate, the hotplug script, /etc/qosmate.d;
+#     v1.10.0: /usr/lib/qosmate/qosmate.sh, /usr/share/qosmate/qosmate-defaults as well), and extras were
+#     added by hand. Every such file that differs from the image's copy gets the image's version back.
+#  2. The old /etc layout files are removed (remove_legacy_files of the init script).
+#  3. /etc/sysupgrade.conf no longer lists qosmate program files, so the next image is not overwritten
+#     by this one's; it lists the user data instead: custom_rules.nft and inline_dscptag.nft
+#     (/etc/config/qosmate is a package conffile and is kept anyway).
+#  4. PRESERVE_CONFIG_FILES=0 in /etc/config/qosmate, so qosmate's start does not add them back.
+#  5. /etc/qosmate.d/{backend,frontend}_reg.md5 are written for the files now in place, so the start check
+#     finds the installation complete and does not fetch files from GitHub.
+#
+# Z240 difference: the x86 image is ext4 (no /rom, no overlay). The restored backup overwrites the image's
+# files in place, so the build ships a pristine copy of every qosmate program file under
+# /usr/share/qosmate/image/<path> (never listed in sysupgrade.conf), and that copy takes the place of /rom.
+# The file lists come from the image's init script in that copy (never from a restored copy), so they match
+# the packaged release. A program file that is missing from its place is copied back as well.
+IMG=/rom
+[ -f "$IMG/etc/init.d/qosmate" ] || IMG=/usr/share/qosmate/image
+INIT=$IMG/etc/init.d/qosmate
+[ -f "$INIT" ] || INIT=/etc/init.d/qosmate
+[ -f "$INIT" ] || exit 0
+_NL_='
+'
+eval "$(sed -n '/^### Local paths/,/^# Silence shellcheck/p' "$INIT")" || exit 0
+
+PROGRAM_FILES="$QOSMATE_GEN_FILES_BACKEND $QOSMATE_EXTRA_FILES_BACKEND $QOSMATE_HOTPLUG_SCRIPT
+$QOSMATE_GEN_FILES_FRONTEND $QOSMATE_JS_FILES_FRONTEND $QOSMATE_EXTRA_FILES_FRONTEND"
+
+# 1. the image's version back for every program file that differs from the image's copy (or is missing)
+#    (on an overlay image copied through the overlay rather than deleted from /overlay/upper)
+if [ -d "$IMG/etc" ]; then
+	for f in $PROGRAM_FILES; do
+		[ -f "$IMG$f" ] || continue
+		if [ -f "$f" ]; then
+			cmp -s "$IMG$f" "$f" && continue
+			why="a restored backup copy differed"
+		else
+			why="it was missing"; mkdir -p "${f%/*}"
+		fi
+		cp -p "$IMG$f" "$f" && logger -t qosmate-firstboot "restored the image's $f ($why)"
+	done
+fi
+
+# 2. old /etc layout files
+for f in $QOSMATE_LEGACY_FILES_BACKEND /etc/qosmate-autorate.sh /etc/qosmate-autorate-tc.sh; do
+	[ -e "$f" ] || continue
+	rm -f "$f" && logger -t qosmate-firstboot "removed the old-layout $f"
+done
+
+# 3. sysupgrade.conf: program files out, user data in
+SU=/etc/sysupgrade.conf
+touch "$SU"
+for p in $PROGRAM_FILES $QOSMATE_LEGACY_FILES_BACKEND /etc/qosmate.sh /etc/qosmate-autorate.sh \
+	/etc/qosmate-autorate-tc.sh "$QOSMATE_D" "$QOSMATE_LIB_DIR" /usr/lib/tc /usr/share/qosmate; do
+	p=${p%/}
+	grep -qxE "${p}/?" "$SU" || continue
+	sed -i -E "\\|^${p}/?\$|d" "$SU" && logger -t qosmate-firstboot "dropped $p from $SU"
+done
+for p in "$QOSMATE_CUSTOM_RULES_FILE" "$QOSMATE_INLINE_RULES_FILE"; do
+	[ -n "$p" ] || continue
+	grep -qxF "$p" "$SU" || echo "$p" >> "$SU"
+done
+
+# 4. qosmate must not put its program files back into sysupgrade.conf
+if uci -q get qosmate.advanced >/dev/null; then
+	[ "$(uci -q get qosmate.advanced.PRESERVE_CONFIG_FILES)" = 0 ] || {
+		uci -q set qosmate.advanced.PRESERVE_CONFIG_FILES='0' && uci -q commit qosmate &&
+			logger -t qosmate-firstboot "set qosmate.advanced.PRESERVE_CONFIG_FILES=0"
+	}
+fi
+
+# 5. md5 registry of the files now in place
+mkdir -p "$QOSMATE_D"
+reg() { # reg-file file...
+	local out="$1" list='' f
+	shift
+	for f in "$@"; do [ -f "$f" ] && list="$list $f"; done
+	[ -n "$list" ] && md5sum $list > "$out"
+}
+reg "$QOSMATE_FILES_REG_PATH_BACKEND" $QOSMATE_GEN_FILES_BACKEND $QOSMATE_EXTRA_FILES_BACKEND
+reg "$QOSMATE_FILES_REG_PATH_FRONTEND" $QOSMATE_GEN_FILES_FRONTEND $QOSMATE_JS_FILES_FRONTEND $QOSMATE_EXTRA_FILES_FRONTEND
+exit 0

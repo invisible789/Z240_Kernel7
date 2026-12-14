@@ -215,7 +215,8 @@ jobs:
                          printf "G %s\n" $QOSMATE_GEN_FILES_BACKEND; printf "X %s\n" $QOSMATE_EXEC_FILES_BACKEND' _ "$q/etc/init.d/qosmate")
           dests=$(sed -n 's/^G //p' <<<"$gen"); execs=$(sed -n 's/^X //p' <<<"$gen")
           [ "$(wc -l <<<"$dests")" -ge 15 ] || { echo "unexpected backend file list from the init script:"; echo "$dests"; exit 1; }
-          set --; dirs=" /etc/qosmate.d"; inst=''
+          IMG=/usr/share/qosmate/image   # pristine copies, see pkgfiles/qosmate/95-qosmate-registry
+          set --; dirs=" /etc/qosmate.d"; inst=''; pinst=''
           for d in $dests; do
             src=$(sed -n "s|=$d\$||p" "$fx" | head -n 1); src=${src:-$d}; src=${src#/}
             [ -f "$q/$src" ] || { echo "qosmate source lacks $src (for $d)"; exit 1; }
@@ -223,14 +224,23 @@ jobs:
             case " $dirs " in *" $(dirname "$d") "*) ;; *) dirs="$dirs $(dirname "$d")" ;; esac
             if grep -qx "$d" <<<"$execs"; then m=INSTALL_BIN; else m=INSTALL_DATA; fi
             inst="${inst}	\$($m) ./$src \$(1)$d"$'\n'
+            pd="$IMG$d"; case " $dirs " in *" ${pd%/*} "*) ;; *) dirs="$dirs ${pd%/*}" ;; esac
+            pinst="${pinst}	\$($m) ./$src \$(1)$pd"$'\n'
           done
+          # Pristine copies for 95-qosmate-registry (the ext4 image has no /rom): the hotplug script as well, with
+          # the mode of its live install (INSTALL_CONF), and the first-boot script itself.
+          hp=etc/hotplug.d/iface/13-qosmateHotplug
+          [ -f "$q/$hp" ] || { echo "qosmate source lacks $hp"; exit 1; }
+          dirs="$dirs $IMG/${hp%/*} /etc/uci-defaults"
+          pinst="${pinst}	\$(INSTALL_CONF) ./$hp \$(1)$IMG/$hp"$'\n'"	\$(INSTALL_BIN) ./95-qosmate-registry \$(1)/etc/uci-defaults/"$'\n'
+          cp ../bundle/pkgfiles/qosmate/95-qosmate-registry "$q/"
           reg qosmate "$@" > "$q/backend_reg.md5"
           echo "backend_count|$(grep -c . "$q/backend_reg.md5")" >> ../qosmate-stamp.txt
           # the package Makefile still installs the repo's etc/qosmate.sh to /etc (a legacy path the updater deletes)
           sed -i '/INSTALL_BIN) \.\/etc\/qosmate\.sh \$(1)\/etc\/$/d' "$q/Makefile"
           ! grep -q 'etc/qosmate\.sh \$(1)/etc/' "$q/Makefile" || { echo "could not drop the /etc/qosmate.sh install line"; exit 1; }
           dl=''; for d in $dirs; do dl="$dl \$(1)$d"; done
-          ins_before_endef "$q/Makefile" 'define Package/qosmate/install' "$(printf '\t$(INSTALL_DIR)%s\n%s\t$(INSTALL_DATA) ./backend_reg.md5 $(1)/etc/qosmate.d/' "$dl" "$inst")"
+          ins_before_endef "$q/Makefile" 'define Package/qosmate/install' "$(printf '\t$(INSTALL_DIR)%s\n%s%s\t$(INSTALL_DATA) ./backend_reg.md5 $(1)/etc/qosmate.d/' "$dl" "$inst" "$pinst")"
           sed -n '/define Package\/qosmate\/install/,/endef/p' "$q/Makefile" | tee -a ../sources.txt
           set -- root/usr/share/luci/menu.d/luci-app-qosmate.json /usr/share/luci/menu.d/luci-app-qosmate.json \
             root/usr/share/rpcd/acl.d/luci-app-qosmate.json /usr/share/rpcd/acl.d/luci-app-qosmate.json \
@@ -240,10 +250,19 @@ jobs:
             set -- "$@" htdocs/luci-static/resources/view/$j.js /www/luci-static/resources/view/qosmate/$j.js
           done
           reg luci-app-qosmate "$@" > "$l/frontend_reg.md5"
+          fdirs=''; finst=''
+          while [ $# -ge 2 ]; do
+            case "$2" in /usr/libexec/rpcd/*) m=INSTALL_BIN ;; *) m=INSTALL_DATA ;; esac
+            pd="$IMG$2"; case " $fdirs " in *" \$(1)${pd%/*} "*) ;; *) fdirs="$fdirs \$(1)${pd%/*}" ;; esac
+            finst="${finst}	\$($m) ./$1 \$(1)$pd"$'\n'; shift 2
+          done
           ins_before_endef "$l/Makefile" 'define Package/$(PKG_NAME)/install' "$(printf '%s\n' \
             '	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' \
             '	$(INSTALL_DIR) $(1)/etc/qosmate.d' \
-            '	$(INSTALL_DATA) ./frontend_reg.md5 $(1)/etc/qosmate.d/')"
+            '	$(INSTALL_DATA) ./frontend_reg.md5 $(1)/etc/qosmate.d/')
+	\$(INSTALL_DIR)$fdirs
+${finst%$'\n'}"
+          sed -n '/define Package\/$(PKG_NAME)\/install/,/endef/p' "$l/Makefile" | tee -a ../sources.txt
           { echo "qosmate backend_reg.md5:"; cat "$q/backend_reg.md5"; echo "luci-app-qosmate frontend_reg.md5:"; cat "$l/frontend_reg.md5"; } | tee -a ../qosmate-stamp.txt
 
       - name: Kernel config - make scaling_cur_freq report the real frequency (CPUFREQ_ARCH_CUR_FREQ)

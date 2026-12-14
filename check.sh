@@ -237,6 +237,9 @@ post)
     for f in /etc/qosmate.sh /etc/qosmate-autorate.sh /etc/qosmate-autorate-tc.sh /etc/qosmate.d/qosmate-defaults; do
       chk "no legacy QoSmate file $f in the image" test ! -e "$root$f"
     done
+    chk "QoSmate first-boot script installed (uci-defaults/95-qosmate-registry)" test -x "$root/etc/uci-defaults/95-qosmate-registry"
+    chk "QoSmate pristine copy of every registered file (/usr/share/qosmate/image, identical)" bash -c 'for r in backend_reg.md5 frontend_reg.md5; do while read -r sum path; do cmp -s "$1$path" "$1/usr/share/qosmate/image$path" || exit 1; done < "$1/etc/qosmate.d/$r"; done' _ "$root"
+    chk "QoSmate pristine copy of the hotplug script" cmp -s "$root/etc/hotplug.d/iface/13-qosmateHotplug" "$root/usr/share/qosmate/image/etc/hotplug.d/iface/13-qosmateHotplug"
     chk "qosmate init script installed" test -x "$root/etc/init.d/qosmate"
     chk "qosmate default config installed" test -f "$root/etc/config/qosmate"
     chk "luci-app-qosmate LuCI files installed" has_glob "$root/www/luci-static/resources/view/qosmate*"
