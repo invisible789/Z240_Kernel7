@@ -49,7 +49,7 @@ new paths and that no legacy `/etc/qosmate*.sh` or `/etc/qosmate.d/qosmate-defau
 program files (`/etc/qosmate.sh`, `/etc/init.d/qosmate`, `/etc/qosmate.d`, the autorate scripts, `luci.qosmate_stats`,
 `/usr/lib/tc/`). Kept, they would be restored over the image's v1.10.0 files (old init script and old registries). Remove
 those lines first and list only the user data (`/etc/qosmate.d/custom_rules.nft`, `/etc/qosmate.d/inline_dscptag.nft`;
-`/etc/config/qosmate` is kept anyway), and set `qosmate.settings.PRESERVE_CONFIG_FILES=0` so QoSmate does not add its
+`/etc/config/qosmate` is kept anyway), and set `qosmate.advanced.PRESERVE_CONFIG_FILES=0` so QoSmate does not add its
 program files back at every start.
 
 Changes against the 7.3 patch set, first checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
