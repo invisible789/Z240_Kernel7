@@ -259,9 +259,8 @@ jobs:
           ins_before_endef "$l/Makefile" 'define Package/$(PKG_NAME)/install' "$(printf '%s\n' \
             '	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' \
             '	$(INSTALL_DIR) $(1)/etc/qosmate.d' \
-            '	$(INSTALL_DATA) ./frontend_reg.md5 $(1)/etc/qosmate.d/')
-	\$(INSTALL_DIR)$fdirs
-${finst%$'\n'}"
+            '	$(INSTALL_DATA) ./frontend_reg.md5 $(1)/etc/qosmate.d/' \
+            "	\$(INSTALL_DIR)$fdirs" "${finst%$'\n'}")"
           sed -n '/define Package\/$(PKG_NAME)\/install/,/endef/p' "$l/Makefile" | tee -a ../sources.txt
           { echo "qosmate backend_reg.md5:"; cat "$q/backend_reg.md5"; echo "luci-app-qosmate frontend_reg.md5:"; cat "$l/frontend_reg.md5"; } | tee -a ../qosmate-stamp.txt
 
