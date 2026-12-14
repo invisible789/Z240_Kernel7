@@ -195,7 +195,8 @@ post)
     for reg in backend_reg.md5 frontend_reg.md5; do
       chk "QoSmate $reg present and every listed file matches (offline health check)" bash -c 'f="$1/etc/qosmate.d/$2"; [ -s "$f" ] || exit 1; while read -r sum path; do [ "$(md5sum "$1$path" 2>/dev/null | cut -d" " -f1)" = "$sum" ] || exit 1; done < "$f"' _ "$root" "$reg"
     done
-    chk "QoSmate backend registry lists 11 files" bash -c '[ "$(grep -c . "$1/etc/qosmate.d/backend_reg.md5")" = 11 ]' _ "$root"
+    b_cnt=$(sed -n 's/^backend_count|//p' "$DIR/../qosmate-stamp.txt" 2>/dev/null)
+    chk "QoSmate backend registry lists the ${b_cnt:-?} files of the init script's list" bash -c '[ -n "$2" ] && [ "$(grep -c . "$1/etc/qosmate.d/backend_reg.md5")" = "$2" ]' _ "$root" "$b_cnt"
     chk "QoSmate frontend registry lists 14 files" bash -c '[ "$(grep -c . "$1/etc/qosmate.d/frontend_reg.md5")" = 14 ]' _ "$root"
     chk "vsftpd binary installed" test -x "$root/usr/sbin/vsftpd"
     chk "chronyd installed" test -x "$root/usr/sbin/chronyd"
@@ -229,7 +230,13 @@ post)
     else
       bad "qosmate-stamp.txt not found next to the openwrt dir (version stamping did not run)"
     fi
-    chk "qosmate script installed" test -x "$root/etc/qosmate.sh"
+    chk "qosmate script installed (v1.10.0+ path)" test -x "$root/usr/lib/qosmate/qosmate.sh"
+    chk "qosmate defaults installed (v1.10.0+ path)" test -f "$root/usr/share/qosmate/qosmate-defaults"
+    for lib in tc hfsc-hybrid cake htb; do chk "qosmate TC library $lib installed" test -f "$root/usr/lib/qosmate/qosmate-lib-$lib.sh"; done
+    chk "qosmate autorate scripts in /usr/lib/qosmate" test -x "$root/usr/lib/qosmate/qosmate-autorate.sh" -a -f "$root/usr/lib/qosmate/qosmate-autorate-tc.sh"
+    for f in /etc/qosmate.sh /etc/qosmate-autorate.sh /etc/qosmate-autorate-tc.sh /etc/qosmate.d/qosmate-defaults; do
+      chk "no legacy QoSmate file $f in the image" test ! -e "$root$f"
+    done
     chk "qosmate init script installed" test -x "$root/etc/init.d/qosmate"
     chk "qosmate default config installed" test -f "$root/etc/config/qosmate"
     chk "luci-app-qosmate LuCI files installed" has_glob "$root/www/luci-static/resources/view/qosmate*"

@@ -202,16 +202,36 @@ jobs:
             while [ $# -ge 2 ]; do printf '%s  %s\n' "$(md5sum "package/$d/$1" | cut -d' ' -f1)" "$2"; shift 2; done
           }
           q=package/qosmate; l=package/luci-app-qosmate
-          for f in etc/qosmate-autorate.sh etc/qosmate-autorate-tc.sh etc/init.d/qosmate-autorate usr/lib/tc/experimental.dist \
-                   usr/lib/tc/normal.dist usr/lib/tc/normmix20-64.dist usr/lib/tc/pareto.dist usr/lib/tc/paretonormal.dist; do
-            [ -f "$q/$f" ] || { echo "qosmate source lacks $f"; exit 1; }
+          # Backend file list and paths come from the tagged sources themselves: QOSMATE_GEN_FILES_BACKEND in the init
+          # script (what its updater registers and health_check verifies) and file_fixups.txt (repo path -> installed
+          # path). v1.10.0 moved qosmate.sh, the autorate scripts and the defaults out of /etc into /usr/lib/qosmate and
+          # /usr/share/qosmate and added the TC libraries under /usr/lib/qosmate.
+          fx="$q/file_fixups.txt"
+          grep -qx '/etc/qosmate.sh=/usr/lib/qosmate/qosmate.sh' "$fx" ||
+            { echo "qosmate source has the pre-v1.10.0 layout (qosmate.sh under /etc); this workflow packages v1.10.0 and newer"; exit 1; }
+          gen=$(bash -c 'eval "$(grep -E "^QOSMATE_(D|DEFAULTS_FILE|LIB_[A-Z_]+|SERVICE_PATH|MAIN_SCRIPT|AUTORATE_[A-Z_]+)=" "$1")"
+                         eval "$(sed -n "/^QOSMATE_GEN_FILES_BACKEND=\"/,/\"\$/p" "$1")"
+                         eval "$(sed -n "/^QOSMATE_EXEC_FILES_BACKEND=\"/,/\"\$/p" "$1")"
+                         printf "G %s\n" $QOSMATE_GEN_FILES_BACKEND; printf "X %s\n" $QOSMATE_EXEC_FILES_BACKEND' _ "$q/etc/init.d/qosmate")
+          dests=$(sed -n 's/^G //p' <<<"$gen"); execs=$(sed -n 's/^X //p' <<<"$gen")
+          [ "$(wc -l <<<"$dests")" -ge 15 ] || { echo "unexpected backend file list from the init script:"; echo "$dests"; exit 1; }
+          set --; dirs=" /etc/qosmate.d"; inst=''
+          for d in $dests; do
+            src=$(sed -n "s|=$d\$||p" "$fx" | head -n 1); src=${src:-$d}; src=${src#/}
+            [ -f "$q/$src" ] || { echo "qosmate source lacks $src (for $d)"; exit 1; }
+            set -- "$@" "$src" "$d"
+            case " $dirs " in *" $(dirname "$d") "*) ;; *) dirs="$dirs $(dirname "$d")" ;; esac
+            if grep -qx "$d" <<<"$execs"; then m=INSTALL_BIN; else m=INSTALL_DATA; fi
+            inst="${inst}	\$($m) ./$src \$(1)$d"$'\n'
           done
-          [ -f "$l/root/usr/libexec/rpcd/luci.qosmate_stats" ] || { echo "luci-app-qosmate source lacks luci.qosmate_stats"; exit 1; }
-          set -- etc/init.d/qosmate /etc/init.d/qosmate etc/qosmate.sh /etc/qosmate.sh etc/config/qosmate /etc/qosmate.d/qosmate-defaults \
-            etc/qosmate-autorate.sh /etc/qosmate-autorate.sh etc/qosmate-autorate-tc.sh /etc/qosmate-autorate-tc.sh \
-            etc/init.d/qosmate-autorate /etc/init.d/qosmate-autorate
-          for t in experimental normal normmix20-64 pareto paretonormal; do set -- "$@" usr/lib/tc/$t.dist /usr/lib/tc/$t.dist; done
           reg qosmate "$@" > "$q/backend_reg.md5"
+          echo "backend_count|$(grep -c . "$q/backend_reg.md5")" >> ../qosmate-stamp.txt
+          # the package Makefile still installs the repo's etc/qosmate.sh to /etc (a legacy path the updater deletes)
+          sed -i '/INSTALL_BIN) \.\/etc\/qosmate\.sh \$(1)\/etc\/$/d' "$q/Makefile"
+          ! grep -q 'etc/qosmate\.sh \$(1)/etc/' "$q/Makefile" || { echo "could not drop the /etc/qosmate.sh install line"; exit 1; }
+          dl=''; for d in $dirs; do dl="$dl \$(1)$d"; done
+          ins_before_endef "$q/Makefile" 'define Package/qosmate/install' "$(printf '\t$(INSTALL_DIR)%s\n%s\t$(INSTALL_DATA) ./backend_reg.md5 $(1)/etc/qosmate.d/' "$dl" "$inst")"
+          sed -n '/define Package\/qosmate\/install/,/endef/p' "$q/Makefile" | tee -a ../sources.txt
           set -- root/usr/share/luci/menu.d/luci-app-qosmate.json /usr/share/luci/menu.d/luci-app-qosmate.json \
             root/usr/share/rpcd/acl.d/luci-app-qosmate.json /usr/share/rpcd/acl.d/luci-app-qosmate.json \
             root/usr/libexec/rpcd/luci.qosmate /usr/libexec/rpcd/luci.qosmate \
@@ -220,13 +240,6 @@ jobs:
             set -- "$@" htdocs/luci-static/resources/view/$j.js /www/luci-static/resources/view/qosmate/$j.js
           done
           reg luci-app-qosmate "$@" > "$l/frontend_reg.md5"
-          ins_before_endef "$q/Makefile" 'define Package/qosmate/install' "$(printf '%s\n' \
-            '	$(INSTALL_DIR) $(1)/etc/qosmate.d $(1)/usr/lib/tc' \
-            '	$(INSTALL_BIN) ./etc/qosmate-autorate.sh ./etc/qosmate-autorate-tc.sh $(1)/etc/' \
-            '	$(INSTALL_BIN) ./etc/init.d/qosmate-autorate $(1)/etc/init.d/' \
-            '	$(INSTALL_DATA) ./usr/lib/tc/experimental.dist ./usr/lib/tc/normal.dist ./usr/lib/tc/normmix20-64.dist ./usr/lib/tc/pareto.dist ./usr/lib/tc/paretonormal.dist $(1)/usr/lib/tc/' \
-            '	$(INSTALL_DATA) ./etc/config/qosmate $(1)/etc/qosmate.d/qosmate-defaults' \
-            '	$(INSTALL_DATA) ./backend_reg.md5 $(1)/etc/qosmate.d/')"
           ins_before_endef "$l/Makefile" 'define Package/$(PKG_NAME)/install' "$(printf '%s\n' \
             '	$(INSTALL_BIN) ./root/usr/libexec/rpcd/luci.qosmate_stats $(1)/usr/libexec/rpcd/' \
             '	$(INSTALL_DIR) $(1)/etc/qosmate.d' \

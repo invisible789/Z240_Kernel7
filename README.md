@@ -37,9 +37,20 @@ all packages, stack protector, FORTIFY_SOURCE and full RELRO; kernel stack prote
 SLAB_FREELIST_HARDENED/RANDOM (check.sh fails the build if any of them is off). With `nosmt` the router has 4 CPUs and igb
 4 queues per port: `/etc/z240-net-tune.sh` must use 4 CPUs.
 
-**QoSmate:** the autorate scripts and service, the tc netem `.dist` tables, `/etc/qosmate.d/qosmate-defaults`,
-`luci.qosmate_stats` and the `backend_reg.md5`/`frontend_reg.md5` registries are built into the image, so QoSmate starts
-at first boot without downloading anything.
+**QoSmate (v1.10.0 and newer only):** every backend file that QoSmate's own updater registers is built into the image,
+with the `backend_reg.md5`/`frontend_reg.md5` registries and `luci.qosmate_stats`, so QoSmate starts at first boot without
+downloading anything. The file list and paths are read from the tagged sources (`QOSMATE_GEN_FILES_BACKEND` in the init
+script, `file_fixups.txt`), not hard-coded. v1.10.0 (2026-12-13) moved `qosmate.sh`, the autorate scripts and the TC
+libraries to `/usr/lib/qosmate/` and the defaults to `/usr/share/qosmate/qosmate-defaults`; the package Makefile's
+`/etc/qosmate.sh` install is dropped. The workflow stops on an older tag (pre-v1.10.0 layout). `check.sh post` checks the
+new paths and that no legacy `/etc/qosmate*.sh` or `/etc/qosmate.d/qosmate-defaults` is in the image.
+
+**Before flashing over a QoSmate v1.9.0 install with "keep settings":** `/etc/sysupgrade.conf` on the router lists QoSmate's
+program files (`/etc/qosmate.sh`, `/etc/init.d/qosmate`, `/etc/qosmate.d`, the autorate scripts, `luci.qosmate_stats`,
+`/usr/lib/tc/`). Kept, they would be restored over the image's v1.10.0 files (old init script and old registries). Remove
+those lines first and list only the user data (`/etc/qosmate.d/custom_rules.nft`, `/etc/qosmate.d/inline_dscptag.nft`;
+`/etc/config/qosmate` is kept anyway), and set `qosmate.settings.PRESERVE_CONFIG_FILES=0` so QoSmate does not add its
+program files back at every start.
 
 Changes against the 7.3 patch set, first checked by applying the full stack to `v7.4-rc5` (all apply, none over fuzz 2):
 - **dropped, already in 7.4-rc5 (12):** backport `735` `786-02` `791` `802-01..03` `894-01..03` `946` `967-35b`, pending `796`
